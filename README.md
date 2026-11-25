@@ -2,41 +2,99 @@
 
 AutoSRE is an autonomous Site Reliability Engineering (SRE) system designed to monitor, diagnose, remediate, and verify incidents in cloud applications.
 
-## Day 1 Milestone Architecture
+---
 
-- **Web Application**: Flask 3.x REST application serving `/` (homepage) and `/health` (health check with database connectivity probe).
-- **Database**: PostgreSQL 16 relational database storing application state and health metrics.
-- **Containerization**: Multi-container architecture managed via Docker and Docker Compose.
-- **Testing**: Strict Test-Driven Development (TDD) with comprehensive unit and integration test suites using pytest.
+## Day 1 – Infrastructure Setup
+- **WSL**: Configured Linux-compatible development environment on Windows via WSL with Python 3.10+.
+- **Flask**: Developed Flask 3.x REST application serving `/` (homepage) and `/health` (system health).
+- **Docker**: Created container definition for production application packaging via Dockerfile.
+- **Docker Compose**: Orchestrated multi-container architecture for web application and database services.
+- **PostgreSQL**: Deployed PostgreSQL relational database storing application state and health metrics.
+- **Database connectivity**: Implemented connection management, error handling, and latency probing.
+- **Git/GitHub**: Established repository structure, version control workflow, and ignore rules.
+
+---
+
+## Day 2 – Submodule Development
+
+### 2.1 Health Monitoring Subsystem
+- **Service health checks**: Active HTTP polling of the Flask web service with latency measurement.
+- **PostgreSQL connectivity monitoring**: Live SQL ping (`SELECT 1;`) and query latency monitoring.
+- **Docker container monitoring**: Container state, exit code, and restart count tracking via Docker CLI.
+- **CPU, RAM and disk metrics**: Host system resource sampling using the Python `psutil` library.
+- **Failure and recovery detection**: State-transition engine tracking healthy, failing, and recovered states.
+- **Monitoring event logs**: Dedicated log file (`logs/monitor.log`) with timestamps, severities, and deduplication.
+
+### 2.2 Failure Injection Module
+- **Service crash simulation**: Standalone CLI script (`failure_injector.py`) for injecting service faults.
+- **Flask container stop/restart**: Commands to stop, start, and restart the `autosre-web` container.
+- **PostgreSQL container stop/restart**: Commands to stop, start, and restart the `autosre-postgres` container.
+- **Controlled failure testing**: Target safeguards and end-to-end integration tests verifying monitor detection.
+
+---
+
+## Future Development
+AutoSRE is an ongoing project. Additional modules, features, testing suites, and documentation will be added as development progresses:
+- **Diagnosis Subsystem (Planned)**: Incident triage, log analysis, and root cause identification.
+- **Remediation Subsystem (Planned)**: Automated playbook execution and service recovery procedures.
+- **Multi-Agent Orchestration (Planned)**: Collaborative SRE agent workflows and decision engines.
+
+---
 
 ## Project Structure
 
 ```
 AutoSRE/
 ├── app/
-│   ├── __init__.py          # Flask application factory
-│   ├── config.py            # Environment & database configuration
-│   ├── db.py                # Database connection / pool & health checks
-│   └── routes.py            # Route blueprints: / and /health
+│   ├── __init__.py               # Flask application factory
+│   ├── config.py                 # Application configuration & environment loader
+│   ├── db.py                     # Database connection pool & health checks
+│   └── routes.py                 # Route blueprints: / and /health
+├── monitor/                      # Health Monitoring Subsystem (v0.2)
+│   ├── __init__.py               # Monitoring package exports
+│   ├── config.py                 # MonitorConfig (intervals, thresholds, endpoints)
+│   ├── docker_monitor.py         # Docker container status & restart tracker
+│   ├── engine.py                 # MonitoringEngine (lifecycle, transitions, deduplication)
+│   ├── events.py                 # EventLogger, MonitoringEvent, Severity, EventType
+│   ├── health.py                 # ServiceHealthChecker (HTTP & PostgreSQL probes)
+│   ├── resources.py              # SystemResourceMonitor (CPU, RAM, Disk via psutil)
+│   └── summary.py                # MonitoringReport & terminal dashboard formatter
 ├── tests/
 │   ├── __init__.py
-│   ├── conftest.py          # Pytest fixtures
-│   ├── unit/
-│   │   ├── test_config.py   # Unit tests for configuration
-│   │   └── test_db.py       # Unit tests for database logic
-│   └── integration/
-│       ├── test_routes.py   # Integration tests for HTTP endpoints
-│       └── test_db_live.py  # Live container integration tests
-├── Dockerfile               # Production container image
-├── docker-compose.yml       # Flask & PostgreSQL service orchestration
-├── requirements.txt         # Production dependencies
-├── requirements-dev.txt     # Development and testing dependencies
+│   ├── conftest.py               # Shared pytest fixtures
+│   ├── unit/                     # Unit test suites
+│   │   ├── test_config.py        # Application configuration tests
+│   │   ├── test_db.py            # Database utility tests
+│   │   ├── test_failure_injector.py # Failure injector & safeguard tests
+│   │   ├── test_monitor_config.py   # Monitor configuration tests
+│   │   ├── test_monitor_docker.py   # Docker monitoring tests
+│   │   ├── test_monitor_engine.py   # State transitions & deduplication tests
+│   │   ├── test_monitor_events.py   # Event logger & counter tests
+│   │   ├── test_monitor_health.py   # Service probe tests
+│   │   ├── test_monitor_resources.py# Resource monitor & threshold tests
+│   │   └── test_monitor_summary.py  # Summary formatting tests
+│   └── integration/              # Live integration test suites
+│       ├── test_db_live.py       # Live PostgreSQL integration tests
+│       ├── test_monitor_live.py  # Live monitor probe & transition tests
+│       └── test_routes.py        # Flask HTTP endpoint tests
+├── failure_injector.py           # Failure Injection CLI (Service Crash Simulation)
+├── run_monitor.py                # Health Monitoring CLI runner
+├── run.py                        # Flask development server runner
+├── demo_monitoring.py            # Health monitor failure/recovery verification demo
+├── demo_failure_injection.py     # End-to-end failure injection integration demo
+├── Dockerfile                    # Production container image
+├── docker-compose.yml            # Multi-container service orchestration
+├── requirements.txt              # Production dependencies
+├── requirements-dev.txt          # Development and testing dependencies
+├── .env.example                  # Environment template
 ├── .gitignore
 ├── .dockerignore
 └── README.md
 ```
 
-## Quickstart
+---
+
+## Quickstart & Usage
 
 ### Prerequisites
 - Python 3.10+
@@ -47,19 +105,55 @@ AutoSRE/
 ```bash
 docker compose up --build
 ```
-Access the application at `http://localhost:5000`:
+Access endpoints:
 - Homepage: `http://localhost:5000/`
 - Health check: `http://localhost:5000/health`
 
-### 2. Run Tests Locally
+### 2. Run Health Monitoring Subsystem
 ```bash
-# Create and activate virtual environment
-python -m venv .venv
-source .venv/bin/activate  # Or on Windows: .venv\Scripts\activate
+# Continuous monitoring loop (every 10 seconds by default)
+python run_monitor.py
 
-# Install dependencies
-pip install -r requirements-dev.txt
+# Single check cycle with terminal summary output
+python run_monitor.py --single-run
 
-# Run test suite
+# Custom interval and thresholds
+python run_monitor.py --interval 5.0 --cpu-threshold 75.0 --log-file logs/monitor.log
+```
+
+### 3. Run Failure Injection Module
+```bash
+# Inspect status of AutoSRE services
+python failure_injector.py status
+
+# Stop / crash PostgreSQL container (autosre-postgres)
+python failure_injector.py stop postgres
+
+# Restart / recover PostgreSQL container
+python failure_injector.py start postgres
+
+# Stop / crash Flask web application (autosre-web)
+python failure_injector.py stop flask
+
+# Restart / recover Flask web application
+python failure_injector.py start flask
+```
+*Safeguards automatically block requests targeting unauthorized containers (e.g. `python failure_injector.py stop redis`).*
+
+### 4. Run Automated Demonstrations
+```bash
+# Health Monitor 6-step failure and recovery demonstration
+python demo_monitoring.py
+
+# Failure Injector 11-step end-to-end integration demonstration
+python demo_failure_injection.py
+```
+
+### 5. Run Test Suite
+```bash
+# Run all unit and integration tests (56 tests)
 pytest -v
+
+# Run with full coverage report
+pytest --cov=app --cov=monitor --cov=failure_injector --cov-report=term-missing tests/
 ```

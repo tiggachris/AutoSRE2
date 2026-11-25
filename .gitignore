@@ -40,6 +40,10 @@ venv.bak/
 htmlcov/
 .tox/
 .nox/
+.pgdata/
+logs/
+*.log
+*.pid
 
 # IDE & Editor files
 .vscode/

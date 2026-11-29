@@ -54,3 +54,36 @@ def test_monitor_config_invalid_env_fallback():
         assert config.cpu_threshold == 80.0
         assert config.memory_threshold == 85.0
         assert config.disk_threshold == 90.0
+
+
+def test_monitor_config_db_port_from_env():
+    """Verify valid DB_PORT environment variable overrides default port."""
+    with mock.patch.dict(os.environ, {"DB_PORT": "5435"}, clear=True):
+        config = MonitorConfig()
+        assert config.db_port == 5435
+        assert MonitorConfig.from_env().db_port == 5435
+
+
+@pytest.mark.parametrize("raw_port", ["invalid", "", "0", "-1", "65536"])
+def test_monitor_config_invalid_db_port_fallback(raw_port):
+    """Verify invalid or out-of-range DB_PORT falls back safely to 5434."""
+    with mock.patch.dict(os.environ, {"DB_PORT": raw_port}, clear=True):
+        config = MonitorConfig()
+        assert config.db_port == 5434
+        assert MonitorConfig.from_env().db_port == 5434
+
+
+def test_monitor_config_out_of_range_env_fallback():
+    """Verify non-positive intervals and out-of-range thresholds fall back to defaults."""
+    invalid_env = {
+        "MONITOR_CHECK_INTERVAL": "0",
+        "MONITOR_CPU_THRESHOLD": "-5",
+        "MONITOR_MEMORY_THRESHOLD": "105",
+        "MONITOR_DISK_THRESHOLD": "nan",
+    }
+    with mock.patch.dict(os.environ, invalid_env, clear=True):
+        config = MonitorConfig.from_env()
+        assert config.check_interval == 10.0
+        assert config.cpu_threshold == 80.0
+        assert config.memory_threshold == 85.0
+        assert config.disk_threshold == 90.0

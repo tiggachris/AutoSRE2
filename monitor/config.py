@@ -1,11 +1,39 @@
 """Configuration for the AutoSRE Health Monitoring Subsystem."""
+import math
 import os
 import platform
 from dataclasses import dataclass, field
-from typing import List, Optional
+from typing import Callable, List, Optional, TypeVar
 from dotenv import load_dotenv
 
 load_dotenv()
+
+_T = TypeVar("_T", int, float)
+
+
+def _parse_numeric_env(
+    env_var: str,
+    default: _T,
+    caster: Callable[[str], _T],
+    min_val: Optional[float] = None,
+    max_val: Optional[float] = None,
+    strict_min: bool = False,
+) -> _T:
+    """Parse a bounded numeric environment variable, returning default on invalid input."""
+    raw = os.getenv(env_var)
+    if not raw:
+        return default
+    try:
+        value = caster(raw)
+    except ValueError:
+        return default
+    if isinstance(value, float) and not math.isfinite(value):
+        return default
+    if min_val is not None and (value <= min_val if strict_min else value < min_val):
+        return default
+    if max_val is not None and value > max_val:
+        return default
+    return value
 
 
 @dataclass
@@ -25,7 +53,9 @@ class MonitorConfig:
 
     # PostgreSQL check
     db_host: str = field(default_factory=lambda: os.getenv("DB_HOST", "localhost"))
-    db_port: int = field(default_factory=lambda: int(os.getenv("DB_PORT", "5434")))
+    db_port: int = field(
+        default_factory=lambda: _parse_numeric_env("DB_PORT", 5434, int, min_val=1, max_val=65535)
+    )
     db_name: str = field(default_factory=lambda: os.getenv("DB_NAME", "autosre_db"))
     db_user: str = field(default_factory=lambda: os.getenv("DB_USER", "autosre_user"))
     db_password: str = field(default_factory=lambda: os.getenv("DB_PASSWORD", "autosre_password"))
@@ -48,37 +78,28 @@ class MonitorConfig:
     def from_env(cls) -> "MonitorConfig":
         """Instantiate configuration overridden by environment variables."""
         config = cls()
-        if os.getenv("MONITOR_CHECK_INTERVAL"):
-            try:
-                config.check_interval = float(os.environ["MONITOR_CHECK_INTERVAL"])
-            except ValueError:
-                pass
+        config.check_interval = _parse_numeric_env(
+            "MONITOR_CHECK_INTERVAL", config.check_interval, float, min_val=0.0, strict_min=True
+        )
+        for env_name, attr_name in (
+            ("MONITOR_CPU_THRESHOLD", "cpu_threshold"),
+            ("MONITOR_MEMORY_THRESHOLD", "memory_threshold"),
+            ("MONITOR_DISK_THRESHOLD", "disk_threshold"),
+        ):
+            setattr(
+                config,
+                attr_name,
+                _parse_numeric_env(
+                    env_name, getattr(config, attr_name), float, min_val=0.0, max_val=100.0
+                ),
+            )
 
-        if os.getenv("MONITOR_LOG_FILE"):
-            config.log_file = os.environ["MONITOR_LOG_FILE"]
-
-        if os.getenv("MONITOR_INCIDENT_HISTORY_FILE"):
-            config.incident_history_file = os.environ["MONITOR_INCIDENT_HISTORY_FILE"]
-
-        if os.getenv("MONITOR_FLASK_URL"):
-            config.flask_url = os.environ["MONITOR_FLASK_URL"]
-
-        if os.getenv("MONITOR_CPU_THRESHOLD"):
-            try:
-                config.cpu_threshold = float(os.environ["MONITOR_CPU_THRESHOLD"])
-            except ValueError:
-                pass
-
-        if os.getenv("MONITOR_MEMORY_THRESHOLD"):
-            try:
-                config.memory_threshold = float(os.environ["MONITOR_MEMORY_THRESHOLD"])
-            except ValueError:
-                pass
-
-        if os.getenv("MONITOR_DISK_THRESHOLD"):
-            try:
-                config.disk_threshold = float(os.environ["MONITOR_DISK_THRESHOLD"])
-            except ValueError:
-                pass
+        for env_name, attr_name in (
+            ("MONITOR_LOG_FILE", "log_file"),
+            ("MONITOR_INCIDENT_HISTORY_FILE", "incident_history_file"),
+            ("MONITOR_FLASK_URL", "flask_url"),
+        ):
+            if val := os.getenv(env_name):
+                setattr(config, attr_name, val)
 
         return config

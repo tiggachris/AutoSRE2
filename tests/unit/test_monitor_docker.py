@@ -89,12 +89,21 @@ def test_inspect_container_stopped():
         assert status.restart_count == 3
 
 
-def test_inspect_container_daemon_unreachable():
-    """Verify inspect_container handles unreachable docker daemon."""
+@pytest.mark.parametrize(
+    "stderr_msg",
+    [
+        "Cannot connect to the Docker daemon at unix:///var/run/docker.sock",
+        'error during connect: Get "http://%2F%2F.%2Fpipe%2FdockerDesktopLinuxEngine/v1.51/containers/autosre-web/json": open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified.',
+        "failed to connect to the docker API at npipe:////./pipe/docker_engine",
+        "Is the docker daemon running?",
+    ],
+)
+def test_inspect_container_daemon_unreachable(stderr_msg):
+    """Verify inspect_container handles unreachable docker daemon across OSes."""
     mock_proc = mock.MagicMock(
         returncode=1,
         stdout="",
-        stderr="Cannot connect to the Docker daemon at unix:///var/run/docker.sock",
+        stderr=stderr_msg,
     )
 
     runner = mock.MagicMock(return_value=mock_proc)

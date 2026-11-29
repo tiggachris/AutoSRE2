@@ -2,6 +2,7 @@
 import os
 import tempfile
 from datetime import datetime
+import pytest
 from monitor.events import EventLogger, EventType, MonitoringEvent, Severity
 
 
@@ -71,3 +72,25 @@ def test_event_logger_file_and_failure_count():
         assert len(recent) == 2
         assert recent[0] == e2
         assert recent[1] == e3
+
+
+@pytest.mark.parametrize("limit", [0, -1, -10])
+def test_event_logger_get_recent_events_non_positive_limit(limit):
+    """Verify get_recent_events returns empty list when limit is zero or negative."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+        log_path = os.path.join(tmpdir, "test_events.log")
+        logger = EventLogger(log_file=log_path)
+        logger.log_event(
+            service="flask_app",
+            event_type=EventType.MONITOR_LIFECYCLE,
+            severity=Severity.INFO,
+            description="Monitor started",
+        )
+        logger.log_event(
+            service="postgresql",
+            event_type=EventType.SERVICE_DOWN,
+            severity=Severity.CRITICAL,
+            description="Connection failed",
+        )
+
+        assert logger.get_recent_events(limit=limit) == []

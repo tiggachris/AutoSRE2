@@ -105,6 +105,33 @@ AutoSRE/
 
 ---
 
+## Jira and GitHub Integration
+
+### Jira Issue
+- **Issue:** [AUTO-12 - Implement Incident History and Logging](https://bcah-team-r3jqjap7.atlassian.net/browse/AUTO-12)
+- **Parent Epic:** AUTO-2 - Monitor and Incident Store
+- **Sprint:** Sprint 1
+
+### Implementation
+- `monitor/incident_history.py` - Incident history module
+- `tests/unit/test_incident_history.py` - Unit tests
+- `verify_incident_history.py` - Verification script
+
+### Git Integration
+- **Repository:** https://github.com/tiggachris/AutoSRE2
+- **Feature branch:** `test`
+- **Jira-linked integration branch:** `AUTO-12-incident-history`
+- **Implementation commit:** `18264a4` - Add incident logging feature
+- **Integration commit:** `442e544` - AUTO-12 Integrate incident history implementation
+
+The incident history implementation was developed and committed on the `test` branch, then integrated into the Jira-linked branch for traceability.
+
+### Pull Request Evidence
+- The AUTO-12 pull request URL will be added after creation.
+- Pull request, review, and merge screenshots will be included in the project demonstration evidence.
+
+---
+
 ## Quickstart & Usage
 
 ### Prerequisites

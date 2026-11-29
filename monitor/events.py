@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from enum import Enum
 from typing import Any, Dict, List, Optional
+from monitor.incident_history import IncidentHistory
 
 
 class Severity(str, Enum):
@@ -54,8 +55,13 @@ class MonitoringEvent:
 class EventLogger:
     """Manages dedicated event logging, history tracking, and failure counters."""
 
-    def __init__(self, log_file: str = "logs/monitor.log"):
+    def __init__(
+        self,
+        log_file: str = "logs/monitor.log",
+        incident_history: Optional[IncidentHistory] = None,
+    ):
         self.log_file = log_file
+        self.incident_history = incident_history
         self.events: List[MonitoringEvent] = []
         self.total_failure_events: int = 0
         self._ensure_log_dir()
@@ -96,6 +102,18 @@ class EventLogger:
 
         # Write to dedicated log file
         self._write_to_file(event)
+
+        # Append to structured JSON incident history if enabled
+        if self.incident_history is not None:
+            self.incident_history.record_incident(
+                affected_service=service,
+                event_type=event_type.value,
+                severity=severity.value,
+                description=description,
+                timestamp=timestamp,
+                details=details,
+            )
+
         return event
 
     def _write_to_file(self, event: MonitoringEvent) -> None:

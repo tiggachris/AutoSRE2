@@ -4,6 +4,7 @@ from monitor.docker_monitor import ContainerStatus, DockerMonitor
 from monitor.engine import MonitoringEngine
 from monitor.events import EventLogger, EventType, MonitoringEvent, Severity
 from monitor.health import ServiceHealthChecker, ServiceStatus
+from monitor.incident_history import IncidentHistory, IncidentRecord
 from monitor.resources import ResourceStatus, SystemResourceMonitor
 from monitor.summary import MonitoringReport, format_summary
 
@@ -21,6 +22,8 @@ __all__ = [
     "MonitoringEvent",
     "EventType",
     "Severity",
+    "IncidentHistory",
+    "IncidentRecord",
     "MonitoringEngine",
     "MonitoringReport",
     "format_summary",

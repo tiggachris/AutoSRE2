@@ -125,4 +125,6 @@ class EventLogger:
 
     def get_recent_events(self, limit: int = 10) -> List[MonitoringEvent]:
         """Return the most recent N events."""
+        if limit <= 0:
+            return []
         return self.events[-limit:]

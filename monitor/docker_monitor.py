@@ -7,6 +7,22 @@ from typing import Any, Callable, Dict, List, Optional
 from monitor.config import MonitorConfig
 
 
+_DAEMON_UNREACHABLE_MARKERS = (
+    "cannot connect",
+    "is the docker daemon running",
+    "error during connect",
+    "failed to connect to the docker api",
+    "dockerdesktoplinuxengine",
+    "pipe/docker_engine",
+)
+
+
+def _is_daemon_unreachable(stderr: str) -> bool:
+    """Return True when Docker CLI stderr indicates the daemon is unreachable."""
+    err_lower = stderr.lower()
+    return any(marker in err_lower for marker in _DAEMON_UNREACHABLE_MARKERS)
+
+
 @dataclass
 class ContainerStatus:
     """Status details for a monitored Docker container."""
@@ -57,17 +73,14 @@ class DockerMonitor:
 
             if res.returncode != 0:
                 err = res.stderr.strip()
-                # Check if daemon is not running
-                if "cannot connect" in err.lower() or "error response from daemon" not in err.lower():
-                    # Daemon down or communication error
-                    if "cannot connect" in err.lower() or "is the docker daemon running" in err.lower():
-                        return ContainerStatus(
-                            name=container_name,
-                            running=False,
-                            status="docker_unavailable",
-                            state="daemon_unreachable",
-                            details={"error": err},
-                        )
+                if _is_daemon_unreachable(err):
+                    return ContainerStatus(
+                        name=container_name,
+                        running=False,
+                        status="docker_unavailable",
+                        state="daemon_unreachable",
+                        details={"error": err},
+                    )
                 # Container does not exist
                 return ContainerStatus(
                     name=container_name,

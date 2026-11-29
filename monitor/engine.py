@@ -6,6 +6,7 @@ from monitor.config import MonitorConfig
 from monitor.docker_monitor import ContainerStatus, DockerMonitor
 from monitor.events import EventLogger, EventType, MonitoringEvent, Severity
 from monitor.health import ServiceHealthChecker, ServiceStatus
+from monitor.incident_history import IncidentHistory
 from monitor.resources import ResourceStatus, SystemResourceMonitor
 from monitor.summary import MonitoringReport, format_summary
 
@@ -23,12 +24,21 @@ class MonitoringEngine:
         docker_monitor: Optional[DockerMonitor] = None,
         resource_monitor: Optional[SystemResourceMonitor] = None,
         event_logger: Optional[EventLogger] = None,
+        incident_history: Optional[IncidentHistory] = None,
     ):
         self.config = config or MonitorConfig()
         self.health_checker = health_checker or ServiceHealthChecker(self.config)
         self.docker_monitor = docker_monitor or DockerMonitor(self.config)
         self.resource_monitor = resource_monitor or SystemResourceMonitor(self.config)
-        self.event_logger = event_logger or EventLogger(self.config.log_file)
+        
+        self.incident_history = incident_history
+        if self.incident_history is None and getattr(self.config, "incident_history_file", None):
+            self.incident_history = IncidentHistory(self.config.incident_history_file)
+
+        self.event_logger = event_logger or EventLogger(
+            log_file=self.config.log_file,
+            incident_history=self.incident_history,
+        )
 
         # Session tracking
         self.start_time = time.time()

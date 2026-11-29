@@ -17,6 +17,7 @@ class MonitorConfig:
 
     # Logging
     log_file: str = "logs/monitor.log"
+    incident_history_file: str = "logs/incident_history.json"
 
     # Flask HTTP check
     flask_url: str = "http://localhost:5000/health"
@@ -55,6 +56,9 @@ class MonitorConfig:
 
         if os.getenv("MONITOR_LOG_FILE"):
             config.log_file = os.environ["MONITOR_LOG_FILE"]
+
+        if os.getenv("MONITOR_INCIDENT_HISTORY_FILE"):
+            config.incident_history_file = os.environ["MONITOR_INCIDENT_HISTORY_FILE"]
 
         if os.getenv("MONITOR_FLASK_URL"):
             config.flask_url = os.environ["MONITOR_FLASK_URL"]

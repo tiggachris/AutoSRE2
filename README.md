@@ -127,8 +127,9 @@ AutoSRE/
 The incident history implementation was developed and committed on the `test` branch, then integrated into the Jira-linked branch for traceability.
 
 ### Pull Request Evidence
-- The AUTO-12 pull request URL will be added after creation.
-- Pull request, review, and merge screenshots will be included in the project demonstration evidence.
+- **Pull Request:** [AUTO-12: Implement Incident History and Logging](https://github.com/tiggachris/AutoSRE2/pull/2)
+- **Status:** Merged into `main`
+- Pull request creation, review, and merge evidence are documented through screenshots.
 
 ---
 

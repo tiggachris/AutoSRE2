@@ -35,6 +35,12 @@ def parse_args():
         help="Path to dedicated monitoring event log file",
     )
     parser.add_argument(
+        "--incident-history-file",
+        type=str,
+        default="logs/incident_history.json",
+        help="Path to structured JSON incident history file",
+    )
+    parser.add_argument(
         "--flask-url",
         type=str,
         default=None,
@@ -73,6 +79,7 @@ def main():
     config = MonitorConfig.from_env()
     config.check_interval = args.interval
     config.log_file = args.log_file
+    config.incident_history_file = args.incident_history_file
     config.cpu_threshold = args.cpu_threshold
     config.memory_threshold = args.memory_threshold
     config.disk_threshold = args.disk_threshold

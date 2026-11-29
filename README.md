@@ -33,6 +33,16 @@ AutoSRE is an autonomous Site Reliability Engineering (SRE) system designed to m
 
 ---
 
+## Day 3 – Incident History Logging
+- **Structured JSON incident history**: Persistent machine-readable incident storage (`logs/incident_history.json`).
+- **Persistent recording of failure and recovery events**: Automated logging of service outages and recovery transitions.
+- **Timestamped incident records**: Granular ISO timestamping with affected service, event type, severity, and description.
+- **Duplicate event prevention**: Transition-based filtering avoiding repeated records across monitoring cycles.
+- **Integration with the Health Monitoring Subsystem**: Seamless hook into `EventLogger` and `MonitoringEngine`.
+- **Support for Diagnosis Agent**: Foundation designed to supply structured historical incident context to future diagnosis modules.
+
+---
+
 ## Future Development
 AutoSRE is an ongoing project. Additional modules, features, testing suites, and documentation will be added as development progresses:
 - **Diagnosis Subsystem (Planned)**: Incident triage, log analysis, and root cause identification.
@@ -57,6 +67,7 @@ AutoSRE/
 │   ├── engine.py                 # MonitoringEngine (lifecycle, transitions, deduplication)
 │   ├── events.py                 # EventLogger, MonitoringEvent, Severity, EventType
 │   ├── health.py                 # ServiceHealthChecker (HTTP & PostgreSQL probes)
+│   ├── incident_history.py       # IncidentHistory & IncidentRecord (structured JSON logging)
 │   ├── resources.py              # SystemResourceMonitor (CPU, RAM, Disk via psutil)
 │   └── summary.py                # MonitoringReport & terminal dashboard formatter
 ├── tests/

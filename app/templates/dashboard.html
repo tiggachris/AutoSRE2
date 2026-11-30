@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AutoSRE: Service Health Overview</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
+</head>
+<body>
+  <div class="app">
+    <aside class="rail" aria-label="Primary navigation">
+      <div class="brand-mark" title="AutoSRE">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="3" stroke="currentColor" stroke-width="1.6"/>
+          <path d="M7 13h3l2-5 2.5 8 2-3H18" stroke="#4a8ad6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <nav class="rail-nav" aria-label="Views">
+        <button type="button" class="rail-item" data-view="overview" aria-current="page" aria-label="Overview" title="Service Health Overview">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1"/>
+            <rect x="14" y="3" width="7" height="7" rx="1"/>
+            <rect x="3" y="14" width="7" height="7" rx="1"/>
+            <rect x="14" y="14" width="7" height="7" rx="1"/>
+          </svg>
+          <span class="rail-label">Overview</span>
+        </button>
+
+        <button type="button" class="rail-item" data-view="incidents" aria-label="Incidents" title="Incident History">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <path d="M4 6h16M4 12h16M4 18h10" stroke-linecap="round"/>
+          </svg>
+          <span class="rail-label">Incidents</span>
+        </button>
+      </nav>
+
+      <div class="rail-split" aria-hidden="true"></div>
+
+      <div class="rail-bottom">
+        <a class="rail-item" href="/health" target="_blank" rel="noopener" aria-label="Raw health JSON" title="Open /health JSON endpoint">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <path d="M8 7l-4 5 4 5M16 7l4 5-4 5M13 5l-2 14" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span class="rail-label">/health</span>
+        </a>
+      </div>
+    </aside>
+
+    <main class="canvas">
+      <header class="title-row">
+        <div class="title-meta">
+          <div class="crumb">AutoSRE · v{{ version }} · {{ flask_env }}</div>
+          <div class="title-line">
+            <h1 id="page-title">Service Health Overview</h1>
+            <span id="overall-pill" class="pill">Checking</span>
+          </div>
+          <p id="finding-line" class="finding">Loading service, container, and host resource telemetry…</p>
+          <div id="checked-stamp" class="stamp mono">Target DB: {{ db_target }}</div>
+        </div>
+
+        <div class="title-actions">
+          <button type="button" id="auto-refresh-btn" class="btn btn-accent-toggle" aria-pressed="false">Auto-refresh: off</button>
+          <button type="button" id="run-check-btn" class="btn primary">Run health check</button>
+        </div>
+      </header>
+
+      <div id="fetch-error" class="error-inline" hidden>
+        <span id="fetch-error-text">Unable to refresh telemetry.</span>
+        <button type="button" id="retry-btn" class="card-link">Retry</button>
+      </div>
+
+      <section id="view-overview">
+        <section class="kpis" aria-label="Key telemetry metrics">
+          <div class="kpi">
+            <div class="kpi-label">Healthy services</div>
+            <div id="kpi-services" class="kpi-value">0<span class="unit">/ 2</span></div>
+            <div id="kpi-containers" class="kpi-sub">0 / 2 containers running</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">PostgreSQL latency</div>
+            <div id="kpi-latency" class="kpi-value">—</div>
+            <div id="kpi-db-state" class="kpi-sub">Probing {{ db_target }}</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Host CPU</div>
+            <div id="kpi-cpu" class="kpi-value">0.0<span class="unit">%</span></div>
+            <div id="kpi-ram" class="kpi-sub">RAM 0.0%</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Logged incidents</div>
+            <div id="kpi-incidents" class="kpi-value">0</div>
+            <div id="kpi-incident-breakdown" class="kpi-sub">0 critical · 0 warning</div>
+          </div>
+        </section>
+
+        <div class="grid">
+          <section class="panel span-8" aria-label="Session probe telemetry">
+            <div class="panel-head">
+              <h2>Session probe telemetry</h2>
+              <div class="inline-tabs" role="tablist" aria-label="Chart metric">
+                <button type="button" class="tab-btn" role="tab" data-metric="cpu" aria-selected="true">CPU utilization %</button>
+                <button type="button" class="tab-btn" role="tab" data-metric="latency" aria-selected="false">PostgreSQL latency ms</button>
+              </div>
+            </div>
+            <div id="probe-chart-wrap" class="chart-wrap"></div>
+          </section>
+
+          <section class="panel span-4" aria-label="Host resources">
+            <div class="panel-head">
+              <h2>Host resources</h2>
+              <span class="panel-meta">psutil live</span>
+            </div>
+            <div id="resource-meters" class="meters"></div>
+          </section>
+
+          <section class="panel span-12" aria-label="Monitored services and containers">
+            <div class="panel-head">
+              <h2>Services and containers</h2>
+              <span id="targets-count" class="panel-meta mono">0 targets</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Target</th>
+                    <th>Kind</th>
+                    <th>Endpoint / container</th>
+                    <th class="n">Latency / restarts</th>
+                    <th>State</th>
+                    <th>Diagnostics</th>
+                  </tr>
+                </thead>
+                <tbody id="targets-tbody"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="panel span-12" aria-label="Recent incidents">
+            <div class="panel-head">
+              <h2>Recent incidents</h2>
+              <button type="button" id="view-all-incidents-btn" class="card-link">View all</button>
+            </div>
+            <div id="overview-incidents-body"></div>
+          </section>
+        </div>
+      </section>
+
+      <section id="view-incidents" hidden>
+        <section class="panel">
+          <div class="list-controls">
+            <div class="sev-tabs" role="tablist" aria-label="Filter incidents by severity">
+              <button type="button" class="sev-tab" role="tab" data-sev="ALL" aria-selected="true">All</button>
+              <button type="button" class="sev-tab" role="tab" data-sev="CRITICAL" aria-selected="false">Critical</button>
+              <button type="button" class="sev-tab" role="tab" data-sev="WARNING" aria-selected="false">Warning</button>
+              <button type="button" class="sev-tab" role="tab" data-sev="INFO" aria-selected="false">Info</button>
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <input id="incident-search" class="input" type="search" placeholder="Filter by service, event type, or description…" aria-label="Search incidents">
+            <span id="incident-list-count" class="panel-meta mono">0 incidents</span>
+          </div>
+
+          <div id="full-incidents-body"></div>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <script src="{{ url_for('static', filename='charts.js') }}"></script>
+  <script src="{{ url_for('static', filename='dashboard.js') }}"></script>
+</body>
+</html>

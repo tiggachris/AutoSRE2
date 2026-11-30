@@ -1,24 +1,38 @@
 """HTTP Route definitions for AutoSRE."""
-from flask import Blueprint, jsonify, current_app
+from collections import deque
+from flask import Blueprint, current_app, jsonify, render_template, request
+from app.config import Config
+from app.dashboard import (
+    DEFAULT_INCIDENT_HISTORY_FILE,
+    collect_dashboard_snapshot,
+    load_incidents,
+    query_incidents,
+)
 from app.db import check_db_health
 
 bp = Blueprint("main", __name__)
 
 
+def _get_probe_history() -> deque:
+    """Return the per-app bounded rolling buffer of dashboard probe samples."""
+    return current_app.config.setdefault("PROBE_HISTORY", deque(maxlen=24))
+
+
+def _get_incident_file() -> str:
+    """Resolve the active incident history file path from app config or default."""
+    return current_app.config.get("INCIDENT_HISTORY_FILE", DEFAULT_INCIDENT_HISTORY_FILE)
+
+
 @bp.route("/", methods=["GET"])
 def index():
-    """Homepage endpoint providing platform info and available endpoints."""
-    return jsonify({
-        "service": "AutoSRE",
-        "description": "Autonomous Site Reliability Engineering Platform",
-        "message": "Welcome to AutoSRE - Autonomous Site Reliability Engineering",
-        "status": "online",
-        "version": current_app.config.get("VERSION", "0.1.0"),
-        "endpoints": {
-            "homepage": "/",
-            "health": "/health",
-        },
-    }), 200
+    """Render the AutoSRE Service Health & Incident Dashboard."""
+    app_config = current_app.config.get("APP_CONFIG") or Config()
+    return render_template(
+        "dashboard.html",
+        version=current_app.config.get("VERSION", "0.1.0"),
+        flask_env=app_config.FLASK_ENV,
+        db_target=f"{app_config.DB_HOST}:{app_config.DB_PORT}/{app_config.DB_NAME}",
+    ), 200
 
 
 @bp.route("/health", methods=["GET"])
@@ -36,3 +50,62 @@ def health():
         "database": db_health,
     }
     return jsonify(payload), status_code
+
+
+@bp.route("/api/overview", methods=["GET"])
+def api_overview():
+    """Return live dashboard snapshot of services, containers, host resources, and incidents."""
+    app_config = current_app.config.get("APP_CONFIG")
+    probe_history = _get_probe_history()
+    snapshot = collect_dashboard_snapshot(
+        app_config,
+        version=current_app.config.get("VERSION", "0.1.0"),
+        incident_file=_get_incident_file(),
+        probe_history=probe_history,
+        record_probe=len(probe_history) == 0,
+    )
+    return jsonify(snapshot), 200
+
+
+@bp.route("/api/check", methods=["POST"])
+def api_check():
+    """Execute a live telemetry probe and append a new sample to session history."""
+    app_config = current_app.config.get("APP_CONFIG")
+    probe_history = _get_probe_history()
+    snapshot = collect_dashboard_snapshot(
+        app_config,
+        version=current_app.config.get("VERSION", "0.1.0"),
+        incident_file=_get_incident_file(),
+        probe_history=probe_history,
+        record_probe=True,
+    )
+    return jsonify(snapshot), 200
+
+
+@bp.route("/api/incidents", methods=["GET"])
+def api_incidents():
+    """Return filtered incident history records from persistent JSON logs."""
+    raw_limit = request.args.get("limit")
+    limit = None
+    if raw_limit is not None and raw_limit != "":
+        try:
+            limit = int(raw_limit)
+        except ValueError:
+            return jsonify({"error": "Invalid limit parameter; must be an integer >= 0"}), 400
+        if limit < 0:
+            return jsonify({"error": "Invalid limit parameter; must be >= 0"}), 400
+
+    incident_file = _get_incident_file()
+    all_records = load_incidents(incident_file)
+    filtered = query_incidents(
+        incident_file,
+        severity=request.args.get("severity"),
+        service=request.args.get("service"),
+        search=request.args.get("q"),
+        limit=limit,
+    )
+    return jsonify({
+        "total": len(all_records),
+        "count": len(filtered),
+        "incidents": filtered,
+    }), 200

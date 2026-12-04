@@ -43,6 +43,15 @@ ARES is a multi-agent AI system for automated incident response in IT infrastruc
 
 ---
 
+## Day 4 – Web Dashboard & ARES Rebranding
+- **Service Health & Incident Web Dashboard**: Interactive dark-mode UI served at `/` (`app/templates/dashboard.html`, `app/static/dashboard.css`, `app/static/dashboard.js`, `app/static/charts.js`).
+- **Live Telemetry & Incident APIs**: Added `app/dashboard.py` and endpoints `/api/overview`, `/api/check` (on-demand live probe), and `/api/incidents` (filterable by severity, service, search query, and limit) in `app/routes.py`.
+- **Real-Time Monitoring Visualizations**: Divided KPI strip, session probe SVG chart (`CPU %` and `PostgreSQL latency ms`), `psutil` CPU/RAM/disk meters, service/container table, and searchable incident history view.
+- **ARES Rebranding & Config Alignment**: Renamed project titles, service identifiers (`ARES`), container targets (`ares-web`, `ares-postgres`), database defaults (`ares_db`, `ares_user`), CLI banners, and Docker configs to **ARES: A Multi-Agent AI System for Automated Incident Response in IT Infrastructure**.
+- **Dashboard Test Coverage**: Added unit tests (`tests/unit/test_dashboard.py`) and route integration tests (`tests/integration/test_routes.py`) verifying telemetry aggregation, incident filtering, and API endpoints.
+
+---
+
 ## Future Development
 ARES is an ongoing project. Additional modules, features, testing suites, and documentation will be added as development progresses:
 - **Diagnosis Subsystem (Planned)**: Incident triage, log analysis, and root cause identification.
@@ -58,8 +67,11 @@ ARES/
 ├── app/
 │   ├── __init__.py               # Flask application factory
 │   ├── config.py                 # Application configuration & environment loader
+│   ├── dashboard.py              # Live dashboard telemetry collector & incident queries
 │   ├── db.py                     # Database connection pool & health checks
-│   └── routes.py                 # Route blueprints: / and /health
+│   ├── routes.py                 # Routes: /, /health, /api/overview, /api/check, /api/incidents
+│   ├── static/                   # Dashboard CSS, JS, and SVG chart renderer
+│   └── templates/                # Jinja2 HTML template (dashboard.html)
 ├── monitor/                      # Health Monitoring Subsystem (v0.2)
 │   ├── __init__.py               # Monitoring package exports
 │   ├── config.py                 # MonitorConfig (intervals, thresholds, endpoints)
@@ -75,19 +87,24 @@ ARES/
 │   ├── conftest.py               # Shared pytest fixtures
 │   ├── unit/                     # Unit test suites
 │   │   ├── test_config.py        # Application configuration tests
+│   │   ├── test_dashboard.py     # Dashboard telemetry & incident query tests
 │   │   ├── test_db.py            # Database utility tests
 │   │   ├── test_failure_injector.py # Failure injector & safeguard tests
+│   │   ├── test_incident_history.py # Incident history logging tests
 │   │   ├── test_monitor_config.py   # Monitor configuration tests
 │   │   ├── test_monitor_docker.py   # Docker monitoring tests
 │   │   ├── test_monitor_engine.py   # State transitions & deduplication tests
 │   │   ├── test_monitor_events.py   # Event logger & counter tests
 │   │   ├── test_monitor_health.py   # Service probe tests
 │   │   ├── test_monitor_resources.py# Resource monitor & threshold tests
-│   │   └── test_monitor_summary.py  # Summary formatting tests
+│   │   ├── test_monitor_summary.py  # Summary formatting tests
+│   │   └── test_run_monitor.py      # Monitor CLI precedence & validation tests
 │   └── integration/              # Live integration test suites
 │       ├── test_db_live.py       # Live PostgreSQL integration tests
+│       ├── test_monitor_events_docker.py # Engine & Windows Docker error integration tests
 │       ├── test_monitor_live.py  # Live monitor probe & transition tests
-│       └── test_routes.py        # Flask HTTP endpoint tests
+│       ├── test_routes.py        # Flask HTTP & dashboard endpoint tests
+│       └── test_run_monitor_cli.py # Subprocess monitor CLI integration tests
 ├── failure_injector.py           # Failure Injection CLI (Service Crash Simulation)
 ├── run_monitor.py                # Health Monitoring CLI runner
 ├── run.py                        # Flask development server runner
@@ -145,8 +162,10 @@ The incident history implementation was developed and committed on the `test` br
 docker compose up --build
 ```
 Access endpoints:
-- Homepage: `http://localhost:5000/`
+- Dashboard: `http://localhost:5000/`
 - Health check: `http://localhost:5000/health`
+- Overview API: `http://localhost:5000/api/overview`
+- Incidents API: `http://localhost:5000/api/incidents`
 
 ### 2. Run Health Monitoring Subsystem
 ```bash

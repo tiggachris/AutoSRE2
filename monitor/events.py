@@ -1,4 +1,4 @@
-"""Event logging and tracking for ARES monitoring."""
+"""Event logging and tracking for AutoSRE monitoring."""
 import os
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -125,6 +125,4 @@ class EventLogger:
 
     def get_recent_events(self, limit: int = 10) -> List[MonitoringEvent]:
         """Return the most recent N events."""
-        if limit <= 0:
-            return []
         return self.events[-limit:]

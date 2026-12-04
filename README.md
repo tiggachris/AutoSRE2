@@ -58,6 +58,8 @@ ARES is an ongoing project. Additional modules, features, testing suites, and do
 - **Remediation Subsystem (Planned)**: Automated playbook execution and service recovery procedures.
 - **Multi-Agent Orchestration (Planned)**: Collaborative SRE agent workflows and decision engines.
 
+> **Documentation Maintenance:** After completing each day's work, update both `README.md` (new Day section) and [`HOW_TO_RUN_AND_TEST.md`](HOW_TO_RUN_AND_TEST.md) (verification & demo commands).
+
 ---
 
 ## Project Structure
@@ -117,6 +119,7 @@ ARES/
 ├── .env.example                  # Environment template
 ├── .gitignore
 ├── .dockerignore
+├── HOW_TO_RUN_AND_TEST.md        # Step-by-step verification & demo commands per day
 └── README.md
 ```
 

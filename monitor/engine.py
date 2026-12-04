@@ -1,4 +1,4 @@
-"""Orchestration engine for the ARES health monitoring subsystem."""
+"""Orchestration engine for the AutoSRE health monitoring subsystem."""
 import time
 from datetime import datetime
 from typing import Dict, Optional
@@ -237,7 +237,7 @@ class MonitoringEngine:
         check_interval = interval or self.config.check_interval
 
         self.event_logger.log_event(
-            service="ares_monitor",
+            service="autosre_monitor",
             event_type=EventType.MONITOR_LIFECYCLE,
             severity=Severity.INFO,
             description=f"Monitoring subsystem started (interval={check_interval}s)",
@@ -255,10 +255,10 @@ class MonitoringEngine:
 
                 time.sleep(check_interval)
         except KeyboardInterrupt:
-            print("\nShutting down ARES Health Monitor gracefully...")
+            print("\nShutting down AutoSRE Health Monitor gracefully...")
         finally:
             self.event_logger.log_event(
-                service="ares_monitor",
+                service="autosre_monitor",
                 event_type=EventType.MONITOR_LIFECYCLE,
                 severity=Severity.INFO,
                 description="Monitoring subsystem stopped",

@@ -1,6 +1,6 @@
-# AutoSRE - Autonomous Site Reliability Engineering Platform
+# ARES: A Multi-Agent AI System for Automated Incident Response in IT Infrastructure
 
-AutoSRE is an autonomous Site Reliability Engineering (SRE) system designed to monitor, diagnose, remediate, and verify incidents in cloud applications.
+ARES is a multi-agent AI system for automated incident response in IT infrastructure, designed to monitor, diagnose, remediate, and verify incidents across cloud and server applications.
 
 ---
 
@@ -27,8 +27,8 @@ AutoSRE is an autonomous Site Reliability Engineering (SRE) system designed to m
 
 ### 2.2 Failure Injection Module
 - **Service crash simulation**: Standalone CLI script (`failure_injector.py`) for injecting service faults.
-- **Flask container stop/restart**: Commands to stop, start, and restart the `autosre-web` container.
-- **PostgreSQL container stop/restart**: Commands to stop, start, and restart the `autosre-postgres` container.
+- **Flask container stop/restart**: Commands to stop, start, and restart the `ares-web` container.
+- **PostgreSQL container stop/restart**: Commands to stop, start, and restart the `ares-postgres` container.
 - **Controlled failure testing**: Target safeguards and end-to-end integration tests verifying monitor detection.
 
 ---
@@ -44,7 +44,7 @@ AutoSRE is an autonomous Site Reliability Engineering (SRE) system designed to m
 ---
 
 ## Future Development
-AutoSRE is an ongoing project. Additional modules, features, testing suites, and documentation will be added as development progresses:
+ARES is an ongoing project. Additional modules, features, testing suites, and documentation will be added as development progresses:
 - **Diagnosis Subsystem (Planned)**: Incident triage, log analysis, and root cause identification.
 - **Remediation Subsystem (Planned)**: Automated playbook execution and service recovery procedures.
 - **Multi-Agent Orchestration (Planned)**: Collaborative SRE agent workflows and decision engines.
@@ -54,7 +54,7 @@ AutoSRE is an ongoing project. Additional modules, features, testing suites, and
 ## Project Structure
 
 ```
-AutoSRE/
+ARES/
 ├── app/
 │   ├── __init__.py               # Flask application factory
 │   ├── config.py                 # Application configuration & environment loader
@@ -162,16 +162,16 @@ python run_monitor.py --interval 5.0 --cpu-threshold 75.0 --log-file logs/monito
 
 ### 3. Run Failure Injection Module
 ```bash
-# Inspect status of AutoSRE services
+# Inspect status of ARES services
 python failure_injector.py status
 
-# Stop / crash PostgreSQL container (autosre-postgres)
+# Stop / crash PostgreSQL container (ares-postgres)
 python failure_injector.py stop postgres
 
 # Restart / recover PostgreSQL container
 python failure_injector.py start postgres
 
-# Stop / crash Flask web application (autosre-web)
+# Stop / crash Flask web application (ares-web)
 python failure_injector.py stop flask
 
 # Restart / recover Flask web application

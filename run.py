@@ -1,4 +1,4 @@
-"""Application runner for AutoSRE."""
+"""Application runner for ARES."""
 import os
 from app import create_app
 from app.config import Config

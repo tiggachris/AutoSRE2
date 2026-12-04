@@ -16,8 +16,8 @@ def test_monitor_config_defaults():
         assert config.cpu_threshold == 80.0
         assert config.memory_threshold == 85.0
         assert config.disk_threshold == 90.0
-        assert "autosre-web" in config.containers
-        assert "autosre-postgres" in config.containers
+        assert "ares-web" in config.containers
+        assert "ares-postgres" in config.containers
 
 
 def test_monitor_config_from_env():

@@ -1,4 +1,4 @@
-"""HTTP Route definitions for AutoSRE."""
+"""HTTP Route definitions for ARES."""
 from collections import deque
 from flask import Blueprint, current_app, jsonify, render_template, request
 from app.config import Config
@@ -25,7 +25,7 @@ def _get_incident_file() -> str:
 
 @bp.route("/", methods=["GET"])
 def index():
-    """Render the AutoSRE Service Health & Incident Dashboard."""
+    """Render the ARES Service Health & Incident Dashboard."""
     app_config = current_app.config.get("APP_CONFIG") or Config()
     return render_template(
         "dashboard.html",
@@ -46,7 +46,7 @@ def health():
 
     payload = {
         "status": "healthy" if is_healthy else "unhealthy",
-        "service": "AutoSRE",
+        "service": "ARES",
         "database": db_health,
     }
     return jsonify(payload), status_code

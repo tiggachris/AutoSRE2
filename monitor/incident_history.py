@@ -1,4 +1,4 @@
-"""Structured JSON Incident History Logging for AutoSRE.
+"""Structured JSON Incident History Logging for ARES.
 
 Records incident history (failures, recoveries, resource threshold warnings)
 in a persistent JSON log file to serve as historical input for the future

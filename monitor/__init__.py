@@ -1,4 +1,4 @@
-"""AutoSRE Health Monitoring Subsystem v0.2."""
+"""ARES Health Monitoring Subsystem v0.2."""
 from monitor.config import MonitorConfig
 from monitor.docker_monitor import ContainerStatus, DockerMonitor
 from monitor.engine import MonitoringEngine

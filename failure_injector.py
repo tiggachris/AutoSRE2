@@ -1,7 +1,7 @@
-"""AutoSRE Failure Injection Module - Service Crash Simulation.
+"""ARES Failure Injection Module - Service Crash Simulation.
 
 Provides commands to stop, start, and restart PostgreSQL and Flask services
-defined in docker-compose.yml (autosre-postgres and autosre-web).
+defined in docker-compose.yml (ares-postgres and ares-web).
 
 Includes safeguards to prevent stopping unrelated containers or services.
 Independent from the Health Monitoring Subsystem.
@@ -16,26 +16,26 @@ import sys
 import time
 from typing import Dict, List, Optional, Tuple
 
-# Authorized AutoSRE service targets mapped from common aliases
+# Authorized ARES service targets mapped from common aliases
 TARGET_MAP: Dict[str, Dict[str, str]] = {
     # PostgreSQL mappings
     "postgres": {
         "canonical": "postgres",
-        "container_name": "autosre-postgres",
+        "container_name": "ares-postgres",
         "compose_service": "postgres",
         "display_name": "PostgreSQL Database",
         "default_port": "5434",
     },
     "postgresql": {
         "canonical": "postgres",
-        "container_name": "autosre-postgres",
+        "container_name": "ares-postgres",
         "compose_service": "postgres",
         "display_name": "PostgreSQL Database",
         "default_port": "5434",
     },
-    "autosre-postgres": {
+    "ares-postgres": {
         "canonical": "postgres",
-        "container_name": "autosre-postgres",
+        "container_name": "ares-postgres",
         "compose_service": "postgres",
         "display_name": "PostgreSQL Database",
         "default_port": "5434",
@@ -43,21 +43,21 @@ TARGET_MAP: Dict[str, Dict[str, str]] = {
     # Flask Web Application mappings
     "flask": {
         "canonical": "flask",
-        "container_name": "autosre-web",
+        "container_name": "ares-web",
         "compose_service": "web",
         "display_name": "Flask Web Application",
         "default_port": "5000",
     },
     "web": {
         "canonical": "flask",
-        "container_name": "autosre-web",
+        "container_name": "ares-web",
         "compose_service": "web",
         "display_name": "Flask Web Application",
         "default_port": "5000",
     },
-    "autosre-web": {
+    "ares-web": {
         "canonical": "flask",
-        "container_name": "autosre-web",
+        "container_name": "ares-web",
         "compose_service": "web",
         "display_name": "Flask Web Application",
         "default_port": "5000",
@@ -73,7 +73,7 @@ class SafeguardViolationError(Exception):
 
 
 def validate_target(target_name: str) -> Dict[str, str]:
-    """Ensure the target is an authorized AutoSRE service.
+    """Ensure the target is an authorized ARES service.
 
     Safeguard prevents touching unrelated containers or infrastructure.
     """
@@ -82,7 +82,7 @@ def validate_target(target_name: str) -> Dict[str, str]:
         authorized = sorted(list(set(t["canonical"] for t in TARGET_MAP.values())))
         containers = sorted(list(set(t["container_name"] for t in TARGET_MAP.values())))
         msg = (
-            f"[SAFEGUARD BLOCKED] Target '{target_name}' is NOT an authorized AutoSRE service.\n"
+            f"[SAFEGUARD BLOCKED] Target '{target_name}' is NOT an authorized ARES service.\n"
             f"Authorized service targets: {authorized}\n"
             f"Authorized container names: {containers}\n"
             f"Operation aborted to protect unrelated systems."
@@ -456,7 +456,7 @@ class FailureInjector:
             return (stop_ok and start_ok), f"{stop_msg} -> {start_msg}"
 
     def status(self, target_name: Optional[str] = None) -> Dict[str, str]:
-        """Check status of one or all authorized AutoSRE services."""
+        """Check status of one or all authorized ARES services."""
         mode = self._resolve_mode()
         targets_to_check = (
             [validate_target(target_name)]
@@ -466,7 +466,7 @@ class FailureInjector:
 
         results = {}
         print("=" * 60)
-        print(f" AutoSRE Service Status (Controller Mode: {mode.upper()})")
+        print(f" ARES Service Status (Controller Mode: {mode.upper()})")
         print("=" * 60)
 
         for t in targets_to_check:
@@ -491,7 +491,7 @@ def build_parser() -> argparse.ArgumentParser:
     """Build command-line argument parser."""
     parser = argparse.ArgumentParser(
         prog="failure_injector.py",
-        description="AutoSRE Failure Injection Module - Service Crash Simulation",
+        description="ARES Failure Injection Module - Service Crash Simulation",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
@@ -516,7 +516,7 @@ Examples:
         "target",
         nargs="?",
         default=None,
-        help="Target service: 'postgres' (autosre-postgres) or 'flask' (autosre-web)",
+        help="Target service: 'postgres' (ares-postgres) or 'flask' (ares-web)",
     )
     parser.add_argument(
         "--mode",

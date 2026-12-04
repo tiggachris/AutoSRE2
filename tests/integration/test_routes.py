@@ -4,15 +4,15 @@ from unittest import mock
 
 
 def test_homepage_endpoint(client):
-    """Verify GET / returns 200 with HTML or JSON welcoming to AutoSRE."""
+    """Verify GET / returns 200 with HTML or JSON welcoming to ARES."""
     response = client.get("/")
     assert response.status_code == 200
     if response.is_json:
         data = response.get_json()
-        assert data["service"] == "AutoSRE"
-        assert "Autonomous Site Reliability Engineering" in data["message"]
+        assert data["service"] == "ARES"
+        assert "Multi-Agent AI System" in data["message"]
     else:
-        assert b"AutoSRE" in response.data
+        assert b"ARES" in response.data
         assert b"Service Health Overview" in response.data
 
 
@@ -22,7 +22,7 @@ def test_dashboard_overview_endpoint(client):
         "overall_status": "degraded",
         "finding": "PostgreSQL is unreachable on localhost:5434",
         "checked_at": "2026-11-30T11:15:00",
-        "app": {"service": "AutoSRE", "version": "0.1.0", "env": "testing", "db_host": "localhost", "db_port": 5434, "db_name": "autosre_db"},
+        "app": {"service": "ARES", "version": "0.1.0", "env": "testing", "db_host": "localhost", "db_port": 5434, "db_name": "ares_db"},
         "summary": {
             "healthy_services": 1,
             "total_services": 2,
@@ -97,7 +97,7 @@ def test_health_endpoint_healthy(client):
         assert response.is_json
         data = response.get_json()
         assert data["status"] == "healthy"
-        assert data["service"] == "AutoSRE"
+        assert data["service"] == "ARES"
         assert data["database"]["status"] == "healthy"
         assert data["database"]["database"] == "connected"
         assert data["database"]["latency_ms"] == 1.25
@@ -116,7 +116,7 @@ def test_health_endpoint_unhealthy(client):
         assert response.is_json
         data = response.get_json()
         assert data["status"] == "unhealthy"
-        assert data["service"] == "AutoSRE"
+        assert data["service"] == "ARES"
         assert data["database"]["status"] == "unhealthy"
         assert "Connection refused" in data["database"]["error"]
 

@@ -39,7 +39,7 @@ def format_summary(report: MonitoringReport) -> str:
 
     lines = [
         divider,
-        f"                 AutoSRE Health Monitoring Subsystem v0.2",
+        f"                  ARES Health Monitoring Subsystem v0.2",
         divider,
         f" Timestamp: {ts_str} | Session Uptime: {uptime_str} | Cycle: #{report.iteration}",
         sub_divider,

@@ -1,4 +1,4 @@
-"""Configuration for the AutoSRE Health Monitoring Subsystem."""
+"""Configuration for the ARES Health Monitoring Subsystem."""
 import math
 import os
 import platform
@@ -56,13 +56,13 @@ class MonitorConfig:
     db_port: int = field(
         default_factory=lambda: _parse_numeric_env("DB_PORT", 5434, int, min_val=1, max_val=65535)
     )
-    db_name: str = field(default_factory=lambda: os.getenv("DB_NAME", "autosre_db"))
-    db_user: str = field(default_factory=lambda: os.getenv("DB_USER", "autosre_user"))
-    db_password: str = field(default_factory=lambda: os.getenv("DB_PASSWORD", "autosre_password"))
+    db_name: str = field(default_factory=lambda: os.getenv("DB_NAME", "ares_db"))
+    db_user: str = field(default_factory=lambda: os.getenv("DB_USER", "ares_user"))
+    db_password: str = field(default_factory=lambda: os.getenv("DB_PASSWORD", "ares_password"))
     db_timeout: float = 3.0
 
     # Docker containers to monitor
-    containers: List[str] = field(default_factory=lambda: ["autosre-web", "autosre-postgres"])
+    containers: List[str] = field(default_factory=lambda: ["ares-web", "ares-postgres"])
 
     # Resource warning thresholds (percentage)
     cpu_threshold: float = 80.0

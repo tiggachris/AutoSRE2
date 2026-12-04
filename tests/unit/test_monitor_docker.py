@@ -17,7 +17,7 @@ def test_inspect_container_docker_not_installed():
     """Verify inspect_container handles missing docker executable."""
     monitor = DockerMonitor()
     with mock.patch("shutil.which", return_value=None):
-        status = monitor.inspect_container("autosre-web")
+        status = monitor.inspect_container("ares-web")
         assert status.running is False
         assert status.status == "docker_unavailable"
         assert "not found" in status.details["error"]
@@ -48,8 +48,8 @@ def test_inspect_container_running():
     monitor = DockerMonitor(command_runner=runner)
 
     with mock.patch.object(monitor, "is_docker_installed", return_value=True):
-        status = monitor.inspect_container("autosre-web")
-        assert status.name == "autosre-web"
+        status = monitor.inspect_container("ares-web")
+        assert status.name == "ares-web"
         assert status.running is True
         assert status.status == "running"
         assert status.restart_count == 1
@@ -81,8 +81,8 @@ def test_inspect_container_stopped():
     monitor = DockerMonitor(command_runner=runner)
 
     with mock.patch.object(monitor, "is_docker_installed", return_value=True):
-        status = monitor.inspect_container("autosre-postgres")
-        assert status.name == "autosre-postgres"
+        status = monitor.inspect_container("ares-postgres")
+        assert status.name == "ares-postgres"
         assert status.running is False
         assert status.status == "exited"
         assert status.exit_code == 137
@@ -93,7 +93,7 @@ def test_inspect_container_stopped():
     "stderr_msg",
     [
         "Cannot connect to the Docker daemon at unix:///var/run/docker.sock",
-        'error during connect: Get "http://%2F%2F.%2Fpipe%2FdockerDesktopLinuxEngine/v1.51/containers/autosre-web/json": open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified.',
+        'error during connect: Get "http://%2F%2F.%2Fpipe%2FdockerDesktopLinuxEngine/v1.51/containers/ares-web/json": open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified.',
         "failed to connect to the docker API at npipe:////./pipe/docker_engine",
         "Is the docker daemon running?",
     ],
@@ -110,7 +110,7 @@ def test_inspect_container_daemon_unreachable(stderr_msg):
     monitor = DockerMonitor(command_runner=runner)
 
     with mock.patch.object(monitor, "is_docker_installed", return_value=True):
-        status = monitor.inspect_container("autosre-web")
+        status = monitor.inspect_container("ares-web")
         assert status.running is False
         assert status.status == "docker_unavailable"
         assert status.state == "daemon_unreachable"

@@ -1,4 +1,4 @@
-"""Test fixtures for AutoSRE test suite."""
+"""Test fixtures for ARES test suite."""
 import pytest
 from app import create_app
 from app.config import Config

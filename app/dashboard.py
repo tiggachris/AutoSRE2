@@ -1,4 +1,4 @@
-"""Live telemetry aggregation and incident queries for the AutoSRE web dashboard."""
+"""Live telemetry aggregation and incident queries for the ARES web dashboard."""
 import json
 import os
 import platform
@@ -11,7 +11,7 @@ import psutil
 from app.config import Config
 from app.db import check_db_health
 
-DEFAULT_CONTAINERS = ("autosre-web", "autosre-postgres")
+DEFAULT_CONTAINERS = ("ares-web", "ares-postgres")
 DEFAULT_INCIDENT_HISTORY_FILE = "logs/incident_history.json"
 _DAEMON_UNREACHABLE_MARKERS = (
     "cannot connect",
@@ -335,7 +335,7 @@ def collect_dashboard_snapshot(
         "checked_at": now.isoformat(timespec="seconds"),
         "checked_label": now.strftime("%Y-%m-%d %H:%M:%S"),
         "app": {
-            "service": "AutoSRE",
+            "service": "ARES",
             "version": version,
             "env": cfg.FLASK_ENV,
             "db_host": cfg.DB_HOST,

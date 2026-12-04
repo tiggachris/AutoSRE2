@@ -1,4 +1,4 @@
-"""Unit tests for the AutoSRE dashboard data collector and incident queries."""
+"""Unit tests for the ARES dashboard data collector and incident queries."""
 import json
 import subprocess
 from collections import deque
@@ -53,11 +53,11 @@ def test_sample_host_resources_handles_disk_error():
 def test_inspect_docker_containers_handles_missing_cli():
     """Verify Docker inspection marks containers unavailable when CLI is missing."""
     with mock.patch("app.dashboard.shutil.which", return_value=None):
-        containers = inspect_docker_containers(["autosre-web", "autosre-postgres"])
+        containers = inspect_docker_containers(["ares-web", "ares-postgres"])
 
     assert len(containers) == 2
-    assert containers["autosre-web"]["status"] == "docker_unavailable"
-    assert containers["autosre-web"]["running"] is False
+    assert containers["ares-web"]["status"] == "docker_unavailable"
+    assert containers["ares-web"]["running"] is False
 
 
 def test_inspect_docker_containers_handles_windows_pipe_error_and_running():
@@ -72,20 +72,20 @@ def test_inspect_docker_containers_handles_windows_pipe_error_and_running():
 
     def fake_runner(cmd, **kwargs):
         name = cmd[-1]
-        if name == "autosre-web":
+        if name == "ares-web":
             return subprocess.CompletedProcess(cmd, 0, stdout=running_stdout, stderr="")
         return subprocess.CompletedProcess(cmd, 1, stdout="", stderr=win_err)
 
     with mock.patch("app.dashboard.shutil.which", return_value="docker"):
         containers = inspect_docker_containers(
-            ["autosre-web", "autosre-postgres"], command_runner=fake_runner
+            ["ares-web", "ares-postgres"], command_runner=fake_runner
         )
 
-    assert containers["autosre-web"]["running"] is True
-    assert containers["autosre-web"]["status"] == "running"
-    assert containers["autosre-web"]["restart_count"] == 2
-    assert containers["autosre-postgres"]["running"] is False
-    assert containers["autosre-postgres"]["status"] == "docker_unavailable"
+    assert containers["ares-web"]["running"] is True
+    assert containers["ares-web"]["status"] == "running"
+    assert containers["ares-web"]["restart_count"] == 2
+    assert containers["ares-postgres"]["running"] is False
+    assert containers["ares-postgres"]["status"] == "docker_unavailable"
 
 
 def test_load_and_query_incidents_edge_cases(tmp_path):
@@ -145,8 +145,8 @@ def test_collect_dashboard_snapshot_computes_consistent_summary(tmp_path):
 
     with mock.patch("app.dashboard.check_db_health", return_value={"status": "healthy", "database": "connected", "latency_ms": 2.4}), \
          mock.patch("app.dashboard.inspect_docker_containers", return_value={
-             "autosre-web": {"name": "autosre-web", "running": True, "status": "running", "restart_count": 0, "error": None},
-             "autosre-postgres": {"name": "autosre-postgres", "running": True, "status": "running", "restart_count": 0, "error": None},
+             "ares-web": {"name": "ares-web", "running": True, "status": "running", "restart_count": 0, "error": None},
+             "ares-postgres": {"name": "ares-postgres", "running": True, "status": "running", "restart_count": 0, "error": None},
          }), \
          mock.patch("app.dashboard.sample_host_resources", return_value={
              "cpu": {"percent": 25.0, "threshold": 80.0, "warning": False},

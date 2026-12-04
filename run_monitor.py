@@ -1,4 +1,4 @@
-"""CLI entry point for running the AutoSRE Health Monitoring Subsystem."""
+"""CLI entry point for running the ARES Health Monitoring Subsystem."""
 import argparse
 import math
 import sys
@@ -37,7 +37,7 @@ def _bounded_number(
 def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     """Parse CLI arguments while leaving unset env-backed flags as None."""
     parser = argparse.ArgumentParser(
-        description="AutoSRE Health Monitoring Subsystem v0.2",
+        description="ARES Health Monitoring Subsystem v0.2",
     )
     parser.add_argument(
         "--interval",

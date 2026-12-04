@@ -11,7 +11,7 @@ def test_check_flask_app_healthy():
     """Verify Flask health check passes with 200 OK and healthy JSON."""
     mock_resp = mock.MagicMock()
     mock_resp.status_code = 200
-    mock_resp.json.return_value = {"status": "healthy", "service": "AutoSRE"}
+    mock_resp.json.return_value = {"status": "healthy", "service": "ARES"}
 
     checker = ServiceHealthChecker()
     with mock.patch("requests.get", return_value=mock_resp):

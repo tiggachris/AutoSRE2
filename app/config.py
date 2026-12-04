@@ -1,4 +1,4 @@
-"""Configuration management for AutoSRE."""
+"""Configuration management for ARES."""
 import os
 from dotenv import load_dotenv
 
@@ -11,7 +11,7 @@ class Config:
     def __init__(self):
         self.FLASK_ENV = os.getenv("FLASK_ENV", "development")
         self.DEBUG = self.FLASK_ENV == "development"
-        self.SECRET_KEY = os.getenv("SECRET_KEY", "autosre-default-insecure-secret-key")
+        self.SECRET_KEY = os.getenv("SECRET_KEY", "ares-default-insecure-secret-key")
 
         # Server port
         raw_port = os.getenv("PORT", "5000")
@@ -28,9 +28,9 @@ class Config:
         except ValueError:
             self.DB_PORT = 5432
 
-        self.DB_NAME = os.getenv("DB_NAME", "autosre_db")
-        self.DB_USER = os.getenv("DB_USER", "autosre_user")
-        self.DB_PASSWORD = os.getenv("DB_PASSWORD", "autosre_password")
+        self.DB_NAME = os.getenv("DB_NAME", "ares_db")
+        self.DB_USER = os.getenv("DB_USER", "ares_user")
+        self.DB_PASSWORD = os.getenv("DB_PASSWORD", "ares_password")
 
     @property
     def db_url(self) -> str:

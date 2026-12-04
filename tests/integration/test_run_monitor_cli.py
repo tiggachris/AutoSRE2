@@ -34,7 +34,7 @@ def test_cli_single_run_respects_env_overrides(tmp_path):
     )
 
     assert result.returncode == 0, result.stderr
-    assert "AutoSRE Health Monitoring Subsystem" in result.stdout
+    assert "ARES Health Monitoring Subsystem" in result.stdout
     assert env_log.exists()
     assert env_history.exists()
 

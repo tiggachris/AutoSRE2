@@ -1,4 +1,4 @@
-"""Event logging and tracking for AutoSRE monitoring."""
+"""Event logging and tracking for ARES monitoring."""
 import os
 from dataclasses import dataclass, field
 from datetime import datetime, timezone

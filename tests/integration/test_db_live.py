@@ -37,20 +37,20 @@ def test_live_postgres_connection_and_query():
 
             # Test creating a temporary table and inserting a test row
             cursor.execute("""
-                CREATE TEMP TABLE _autosre_test (
+                CREATE TEMP TABLE _ares_test (
                     id SERIAL PRIMARY KEY,
                     component VARCHAR(50),
                     status VARCHAR(20)
                 );
             """)
             cursor.execute(
-                "INSERT INTO _autosre_test (component, status) VALUES (%s, %s) RETURNING id;",
+                "INSERT INTO _ares_test (component, status) VALUES (%s, %s) RETURNING id;",
                 ("core-service", "active"),
             )
             row_id = cursor.fetchone()[0]
             assert row_id == 1
 
-            cursor.execute("SELECT component, status FROM _autosre_test WHERE id = %s;", (row_id,))
+            cursor.execute("SELECT component, status FROM _ares_test WHERE id = %s;", (row_id,))
             row = cursor.fetchone()
             assert row[0] == "core-service"
             assert row[1] == "active"

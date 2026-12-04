@@ -1,4 +1,4 @@
-"""Health checkers for AutoSRE application and database services."""
+"""Health checkers for ARES application and database services."""
 import time
 from dataclasses import dataclass, field
 from typing import Any, Dict, Optional

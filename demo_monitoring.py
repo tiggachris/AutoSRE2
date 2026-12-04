@@ -1,4 +1,4 @@
-"""Live demonstration and verification of AutoSRE Health Monitoring Subsystem v0.2.
+"""Live demonstration and verification of ARES Health Monitoring Subsystem v0.2.
 
 Demonstrates:
 1. Initial healthy state for Flask and PostgreSQL.
@@ -33,7 +33,7 @@ def main():
     if os.path.exists(log_file):
         os.remove(log_file)
 
-    print("Starting AutoSRE Monitoring Subsystem Demonstration...")
+    print("Starting ARES Monitoring Subsystem Demonstration...")
 
     # Start a live Flask server on port 5001 for the demo
     class DemoConfig(Config):

@@ -1,4 +1,4 @@
-"""Integration tests for the AutoSRE Health Monitoring Subsystem."""
+"""Integration tests for the ARES Health Monitoring Subsystem."""
 import os
 import tempfile
 import threading
@@ -76,7 +76,7 @@ def test_live_postgres_health_check():
     assert res.status == "healthy"
     assert res.latency_ms is not None
     assert res.latency_ms > 0
-    assert res.details.get("database") == "autosre_db"
+    assert res.details.get("database") == "ares_db"
 
 
 def test_live_failure_and_recovery_cycle(live_flask_server):

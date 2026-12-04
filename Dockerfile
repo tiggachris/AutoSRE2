@@ -1,4 +1,4 @@
-# Multi-stage / lightweight production Dockerfile for AutoSRE
+# Multi-stage / lightweight production Dockerfile for ARES
 FROM python:3.11-slim
 
 # Prevent Python from writing .pyc files and enable unbuffered logging

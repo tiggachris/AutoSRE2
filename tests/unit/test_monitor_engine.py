@@ -71,9 +71,9 @@ def test_container_transitions_and_restarts(test_engine):
     """Verify container stop, recovery, and restart events."""
     engine = test_engine
 
-    running_c = {"autosre-web": ContainerStatus(name="autosre-web", running=True, status="running", restart_count=0)}
-    stopped_c = {"autosre-web": ContainerStatus(name="autosre-web", running=False, status="exited", exit_code=1, restart_count=0)}
-    restarted_c = {"autosre-web": ContainerStatus(name="autosre-web", running=True, status="running", restart_count=1)}
+    running_c = {"ares-web": ContainerStatus(name="ares-web", running=True, status="running", restart_count=0)}
+    stopped_c = {"ares-web": ContainerStatus(name="ares-web", running=False, status="exited", exit_code=1, restart_count=0)}
+    restarted_c = {"ares-web": ContainerStatus(name="ares-web", running=True, status="running", restart_count=1)}
 
     # Cycle 1: Initially running
     engine._process_container_transitions(running_c)
@@ -144,7 +144,7 @@ def test_run_once_produces_valid_report(test_engine):
         "postgresql": ServiceStatus(name="postgresql", healthy=True, status="healthy", latency_ms=2.0),
     }
     engine.docker_monitor.check_all.return_value = {
-        "autosre-web": ContainerStatus(name="autosre-web", running=True, status="running")
+        "ares-web": ContainerStatus(name="ares-web", running=True, status="running")
     }
     engine.resource_monitor.check_resources.return_value = ResourceStatus(
         cpu_percent=25.0, cpu_warning=False,

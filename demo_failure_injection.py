@@ -35,7 +35,7 @@ def main():
         os.remove(log_file)
 
     print("================================================================================")
-    print("     AutoSRE Failure Injection Module - Integration Verification               ")
+    print("      ARES Failure Injection Module - Integration Verification                 ")
     print("================================================================================")
 
     injector = FailureInjector(mode="auto")

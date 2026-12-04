@@ -1,4 +1,4 @@
-"""AutoSRE Application Factory."""
+"""ARES Application Factory."""
 from typing import Optional
 from flask import Flask, jsonify
 from app.config import Config

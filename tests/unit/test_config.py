@@ -14,10 +14,10 @@ def test_default_config():
         assert config.PORT == 5000
         assert config.DB_HOST == "localhost"
         assert config.DB_PORT == 5432
-        assert config.DB_NAME == "autosre_db"
-        assert config.DB_USER == "autosre_user"
-        assert config.DB_PASSWORD == "autosre_password"
-        assert config.db_url == "postgresql://autosre_user:autosre_password@localhost:5432/autosre_db"
+        assert config.DB_NAME == "ares_db"
+        assert config.DB_USER == "ares_user"
+        assert config.DB_PASSWORD == "ares_password"
+        assert config.db_url == "postgresql://ares_user:ares_password@localhost:5432/ares_db"
 
 
 def test_custom_env_config():

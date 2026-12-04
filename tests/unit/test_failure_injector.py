@@ -17,16 +17,16 @@ def test_safeguard_valid_targets():
     """Verify authorized targets resolve correctly."""
     t_pg = validate_target("postgres")
     assert t_pg["canonical"] == "postgres"
-    assert t_pg["container_name"] == "autosre-postgres"
+    assert t_pg["container_name"] == "ares-postgres"
 
-    t_pg_alias = validate_target("autosre-postgres")
+    t_pg_alias = validate_target("ares-postgres")
     assert t_pg_alias["canonical"] == "postgres"
 
     t_flask = validate_target("flask")
     assert t_flask["canonical"] == "flask"
-    assert t_flask["container_name"] == "autosre-web"
+    assert t_flask["container_name"] == "ares-web"
 
-    t_web_alias = validate_target("autosre-web")
+    t_web_alias = validate_target("ares-web")
     assert t_web_alias["canonical"] == "flask"
 
 
@@ -36,7 +36,7 @@ def test_safeguard_blocks_unauthorized_targets():
     for target in unauthorized:
         with pytest.raises(SafeguardViolationError) as exc_info:
             validate_target(target)
-        assert "NOT an authorized AutoSRE service" in str(exc_info.value)
+        assert "NOT an authorized ARES service" in str(exc_info.value)
 
 
 def test_docker_controller_availability():
@@ -60,34 +60,34 @@ def test_docker_controller_commands():
     controller = DockerServiceController(command_runner=mock_runner)
 
     # Stop
-    ok, msg = controller.stop_container("autosre-postgres", timeout=5)
+    ok, msg = controller.stop_container("ares-postgres", timeout=5)
     assert ok is True
     assert "stopped successfully" in msg
     mock_runner.assert_called_with(
-        ["docker", "stop", "-t", "5", "autosre-postgres"],
+        ["docker", "stop", "-t", "5", "ares-postgres"],
         capture_output=True,
         text=True,
         timeout=10,
     )
 
     # Start
-    ok, msg = controller.start_container("autosre-postgres")
+    ok, msg = controller.start_container("ares-postgres")
     assert ok is True
     assert "started successfully" in msg
     mock_runner.assert_called_with(
-        ["docker", "start", "autosre-postgres"],
+        ["docker", "start", "ares-postgres"],
         capture_output=True,
         text=True,
         timeout=15,
     )
 
     # Restart
-    ok, msg = controller.restart_container("autosre-postgres", timeout=5)
+    ok, msg = controller.restart_container("ares-postgres", timeout=5)
     assert ok is True
     assert "restarted successfully" in msg
 
     # Status
-    st = controller.get_container_status("autosre-postgres")
+    st = controller.get_container_status("ares-postgres")
     assert st == "running"
 
 
@@ -105,17 +105,17 @@ def test_failure_injector_docker_mode():
     # Stop postgres
     ok, msg = injector.stop("postgres")
     assert ok is True
-    mock_docker.stop_container.assert_called_once_with("autosre-postgres")
+    mock_docker.stop_container.assert_called_once_with("ares-postgres")
 
     # Start postgres
     ok, msg = injector.start("postgres")
     assert ok is True
-    mock_docker.start_container.assert_called_once_with("autosre-postgres")
+    mock_docker.start_container.assert_called_once_with("ares-postgres")
 
     # Restart flask
     ok, msg = injector.restart("flask")
     assert ok is True
-    mock_docker.restart_container.assert_called_once_with("autosre-web")
+    mock_docker.restart_container.assert_called_once_with("ares-web")
 
     # Status
     statuses = injector.status()

@@ -17,7 +17,7 @@ def test_engine_and_summary_handle_windows_docker_daemon_error(tmp_path):
     config = MonitorConfig(
         log_file=str(log_file),
         incident_history_file="",
-        containers=["autosre-web"],
+        containers=["ares-web"],
     )
 
     running_payload = json.dumps([
@@ -29,7 +29,7 @@ def test_engine_and_summary_handle_windows_docker_daemon_error(tmp_path):
     ])
     win_pipe_err = (
         'error during connect: Get "http://%2F%2F.%2Fpipe%2FdockerDesktopLinuxEngine/'
-        'v1.51/containers/autosre-web/json": open //./pipe/dockerDesktopLinuxEngine: '
+        'v1.51/containers/ares-web/json": open //./pipe/dockerDesktopLinuxEngine: '
         "The system cannot find the file specified."
     )
 
@@ -70,12 +70,12 @@ def test_engine_and_summary_handle_windows_docker_daemon_error(tmp_path):
 
     with mock.patch.object(docker_monitor, "is_docker_installed", return_value=True):
         report1 = engine.run_once()
-        assert report1.containers["autosre-web"].status == "running"
+        assert report1.containers["ares-web"].status == "running"
         assert event_logger.get_recent_events(limit=0) == []
 
         report2 = engine.run_once()
-        assert report2.containers["autosre-web"].status == "docker_unavailable"
-        assert report2.containers["autosre-web"].state == "daemon_unreachable"
+        assert report2.containers["ares-web"].status == "docker_unavailable"
+        assert report2.containers["ares-web"].state == "daemon_unreachable"
         summary = format_summary(report2)
         assert "[UNAVAILABLE]" in summary
         assert "[NOT FOUND]" not in summary

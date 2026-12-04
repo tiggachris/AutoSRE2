@@ -14,8 +14,8 @@ def test_format_summary_output():
         "postgresql": ServiceStatus(name="postgresql", healthy=False, status="unhealthy", error="Connection refused"),
     }
     containers = {
-        "autosre-web": ContainerStatus(name="autosre-web", running=True, status="running"),
-        "autosre-postgres": ContainerStatus(name="autosre-postgres", running=False, status="exited", exit_code=1),
+        "ares-web": ContainerStatus(name="ares-web", running=True, status="running"),
+        "ares-postgres": ContainerStatus(name="ares-postgres", running=False, status="exited", exit_code=1),
     }
     resources = ResourceStatus(
         cpu_percent=45.2,
@@ -52,16 +52,16 @@ def test_format_summary_output():
     assert report.unhealthy_services_count == 1
 
     summary = format_summary(report)
-    assert "AutoSRE Health Monitoring Subsystem" in summary
+    assert "ARES Health Monitoring Subsystem" in summary
     assert "Cycle: #5" in summary
     assert "1 Healthy | 1 Unhealthy" in summary
     assert "flask_app" in summary
     assert "[HEALTHY]" in summary
     assert "postgresql" in summary
     assert "[UNHEALTHY]" in summary
-    assert "autosre-web" in summary
+    assert "ares-web" in summary
     assert "[RUNNING]" in summary
-    assert "autosre-postgres" in summary
+    assert "ares-postgres" in summary
     assert "[EXITED]" in summary
     assert "CPU Utilisation" in summary
     assert "45.2%" in summary

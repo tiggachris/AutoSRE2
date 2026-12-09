@@ -401,6 +401,84 @@ a {
   font-size: var(--fs-small);
 }
 
+.panel-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ---------- Diagnosis & Remediation Agents panel ---------- */
+.agent-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.agent-card {
+  background: var(--ground);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.agent-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.agent-title {
+  font-weight: 600;
+  font-size: var(--fs-body);
+}
+
+.agent-desc {
+  color: var(--text);
+  font-size: var(--fs-body);
+  line-height: 1.45;
+}
+
+.agent-meta-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  font-size: var(--fs-small);
+  color: var(--muted);
+}
+
+.agent-k {
+  color: var(--faint);
+}
+
+.agent-feedback {
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border);
+  border-left: 2px solid var(--accent);
+  background: var(--ground);
+  font-size: var(--fs-small);
+}
+
+.agent-feedback.pos { border-left-color: var(--positive); }
+.agent-feedback.warn { border-left-color: var(--warning); }
+.agent-feedback.neg { border-left-color: var(--negative); }
+
+.agent-recent-wrap {
+  margin-top: 14px;
+}
+
+@media (max-width: 860px) {
+  .agent-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* ---------- Chart controls & container ---------- */
 .inline-tabs {
   display: flex;

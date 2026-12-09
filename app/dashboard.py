@@ -8,11 +8,25 @@ from collections import deque
 from datetime import datetime
 from typing import Any, Callable, Deque, Dict, List, Optional, Sequence
 import psutil
+from agents.diagnosis import DiagnosisAgent
+from agents.orchestrator import AutoHealOrchestrator
 from app.config import Config
 from app.db import check_db_health
+from monitor.config import MonitorConfig
+from monitor.docker_monitor import ContainerStatus
+from monitor.health import ServiceStatus
+from monitor.resources import ResourceStatus
+from monitor.summary import MonitoringReport
 
 DEFAULT_CONTAINERS = ("ares-web", "ares-postgres")
 DEFAULT_INCIDENT_HISTORY_FILE = "logs/incident_history.json"
+AGENT_EVENT_TYPES = {
+    "DIAGNOSIS_COMPLETED",
+    "REMEDIATION_ATTEMPTED",
+    "REMEDIATION_SUCCEEDED",
+    "REMEDIATION_FAILED",
+    "REMEDIATION_SKIPPED",
+}
 _DAEMON_UNREACHABLE_MARKERS = (
     "cannot connect",
     "is the docker daemon running",
@@ -254,6 +268,128 @@ def _build_finding(
     return "All monitored targets healthy · 0 critical incidents logged"
 
 
+def _summarize_agents_state(
+    *,
+    now: datetime,
+    services: List[Dict[str, Any]],
+    containers_map: Dict[str, Dict[str, Any]],
+    resources: Dict[str, Dict[str, Any]],
+    all_incidents: List[Dict[str, Any]],
+) -> Dict[str, Any]:
+    """Compute live DiagnosisAgent finding and recent agent remediation activity."""
+    svc_objs = {
+        s["name"]: ServiceStatus(
+            name=s["name"],
+            healthy=bool(s["healthy"]),
+            status=str(s["status"]),
+            latency_ms=s.get("latency_ms"),
+            error=s.get("error"),
+        )
+        for s in services
+    }
+    container_objs = {
+        name: ContainerStatus(
+            name=name,
+            running=bool(c.get("running", False)),
+            status=str(c.get("status", "unknown")),
+            state=str(c.get("state", "unknown")),
+            restart_count=int(c.get("restart_count", 0)),
+            exit_code=c.get("exit_code"),
+        )
+        for name, c in containers_map.items()
+    }
+    res_obj = ResourceStatus(
+        cpu_percent=float(resources["cpu"]["percent"]),
+        cpu_warning=bool(resources["cpu"]["warning"]),
+        memory_percent=float(resources["memory"]["percent"]),
+        memory_warning=bool(resources["memory"]["warning"]),
+        memory_used_gb=float(resources["memory"]["used_gb"]),
+        memory_total_gb=float(resources["memory"]["total_gb"]),
+        disk_percent=float(resources["disk"]["percent"]),
+        disk_warning=bool(resources["disk"]["warning"]),
+        disk_used_gb=float(resources["disk"]["used_gb"]),
+        disk_total_gb=float(resources["disk"]["total_gb"]),
+    )
+    report = MonitoringReport(
+        timestamp=now,
+        iteration=1,
+        uptime_seconds=0.0,
+        services=svc_objs,
+        containers=container_objs,
+        resources=res_obj,
+        total_failure_events=0,
+    )
+    live_finding = DiagnosisAgent().diagnose(report, log_finding=False).to_dict()
+
+    agent_events = [r for r in all_incidents if str(r.get("event_type", "")) in AGENT_EVENT_TYPES]
+    succeeded = sum(1 for r in agent_events if r.get("event_type") == "REMEDIATION_SUCCEEDED")
+    failed = sum(1 for r in agent_events if r.get("event_type") == "REMEDIATION_FAILED")
+    skipped = sum(1 for r in agent_events if r.get("event_type") == "REMEDIATION_SKIPPED")
+    diagnoses = sum(1 for r in agent_events if r.get("event_type") == "DIAGNOSIS_COMPLETED")
+    last_remediation = next(
+        (r for r in agent_events if str(r.get("event_type", "")).startswith("REMEDIATION_")),
+        None,
+    )
+
+    return {
+        "live_diagnosis": live_finding,
+        "counts": {
+            "diagnoses": diagnoses,
+            "remediations_succeeded": succeeded,
+            "remediations_failed": failed,
+            "remediations_skipped": skipped,
+        },
+        "guardrails": {
+            "allowed_targets": ["postgres", "flask"],
+            "allowed_actions": ["start_service", "restart_service"],
+            "max_retries": 3,
+            "cooldown_seconds": 10,
+        },
+        "last_remediation": last_remediation,
+        "recent_actions": agent_events[:5],
+    }
+
+
+def run_agents_cycle(
+    app_config: Optional[Config] = None,
+    *,
+    version: str = "0.1.0",
+    incident_file: Optional[str] = None,
+    probe_history: Optional[Deque[Dict[str, Any]]] = None,
+    dry_run: bool = False,
+) -> Dict[str, Any]:
+    """Execute one closed-loop Monitor -> Diagnose -> Remediate cycle and return updated snapshot."""
+    cfg = app_config or Config()
+    target_incident_file = (
+        incident_file
+        or os.getenv("MONITOR_INCIDENT_HISTORY_FILE")
+        or DEFAULT_INCIDENT_HISTORY_FILE
+    )
+    mon_cfg = MonitorConfig.from_env()
+    mon_cfg.db_host = cfg.DB_HOST
+    mon_cfg.db_port = cfg.DB_PORT
+    mon_cfg.db_name = cfg.DB_NAME
+    mon_cfg.db_user = cfg.DB_USER
+    mon_cfg.db_password = cfg.DB_PASSWORD
+    mon_cfg.flask_url = f"http://127.0.0.1:{cfg.PORT}/health"
+    mon_cfg.incident_history_file = target_incident_file
+
+    orchestrator = AutoHealOrchestrator(config=mon_cfg, dry_run=dry_run)
+    cycle = orchestrator.run_once()
+    snapshot = collect_dashboard_snapshot(
+        cfg,
+        version=version,
+        incident_file=target_incident_file,
+        probe_history=probe_history,
+        record_probe=True,
+    )
+    return {
+        "diagnosis": cycle.diagnosis.to_dict(),
+        "remediation": cycle.remediation.to_dict() if cycle.remediation is not None else None,
+        "snapshot": snapshot,
+    }
+
+
 def collect_dashboard_snapshot(
     app_config: Optional[Config] = None,
     *,
@@ -328,6 +464,13 @@ def collect_dashboard_snapshot(
         containers=containers_map,
         critical_incidents=critical_count,
     )
+    agents_state = _summarize_agents_state(
+        now=now,
+        services=services,
+        containers_map=containers_map,
+        resources=resources,
+        all_incidents=all_incidents,
+    )
 
     return {
         "overall_status": overall_status,
@@ -355,6 +498,7 @@ def collect_dashboard_snapshot(
         "services": services,
         "containers": containers,
         "resources": resources,
+        "agents": agents_state,
         "incidents": all_incidents,
         "probe_history": list(probe_history) if probe_history is not None else [],
     }

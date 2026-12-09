@@ -52,11 +52,21 @@ ARES is a multi-agent AI system for automated incident response in IT infrastruc
 
 ---
 
+## Day 5 – Rule-Based Diagnosis & Safe Remediation Agents
+- **Rule-based Diagnosis Agent**: Triage engine (`agents/diagnosis.py`) identifying root causes (`DATABASE_OUTAGE`, `CASCADING_APP_FAILURE`, `APP_OUTAGE`, `RESOURCE_PRESSURE`) while prioritizing PostgreSQL over cascading Flask `/health` `503` failures.
+- **Playbook-based Remediation Agent**: Safe recovery executor (`agents/remediation.py`) supporting allowlisted `start_service` / `restart_service` actions on `ares-postgres` and `ares-web`.
+- **Guardrails & closed-loop verification**: Cooldown timers, max-retry escalation, `--dry-run` support, and post-remediation health verification via `ServiceHealthChecker`.
+- **Auto-heal orchestrator & CLI**: Closed-loop `Monitor -> Diagnose -> Remediate -> Verify` runner (`agents/orchestrator.py`, `run_agents.py`) logging audit events (`DIAGNOSIS_COMPLETED`, `REMEDIATION_*`) to `logs/monitor.log` and `logs/incident_history.json`.
+- **Dashboard Agents panel & API**: Added the **Diagnosis & Remediation Agents** panel on `/` (`Dry-run triage` & `Run auto-heal` buttons) backed by live triage snapshots and `POST /api/agents/run`.
+- **Agent verification & unit tests**: Added `demo_auto_heal.py` and unit suites (`test_diagnosis_agent.py`, `test_remediation_agent.py`, `test_auto_heal_orchestrator.py`).
+
+---
+
 ## Future Development
 ARES is an ongoing project. Additional modules, features, testing suites, and documentation will be added as development progresses:
-- **Diagnosis Subsystem (Planned)**: Incident triage, log analysis, and root cause identification.
-- **Remediation Subsystem (Planned)**: Automated playbook execution and service recovery procedures.
-- **Multi-Agent Orchestration (Planned)**: Collaborative SRE agent workflows and decision engines.
+- **LLM-Assisted Diagnosis (Planned)**: Deeper root-cause correlation across multi-service logs and historical incidents.
+- **Expanded Remediation Playbooks (Planned)**: Resource mitigation playbooks and automated rollback actions.
+- **Multi-Agent Orchestration (Planned)**: Collaborative SRE agent workflows and escalation policies.
 
 > **Documentation Maintenance:** After completing each day's work, update both `README.md` (new Day section) and [`HOW_TO_RUN_AND_TEST.md`](HOW_TO_RUN_AND_TEST.md) (verification & demo commands).
 
@@ -66,12 +76,17 @@ ARES is an ongoing project. Additional modules, features, testing suites, and do
 
 ```
 ARES/
+├── agents/                       # Day 5: Diagnosis & Remediation Agents
+│   ├── __init__.py               # Agent package exports
+│   ├── diagnosis.py              # DiagnosisAgent (rule-based root-cause triage)
+│   ├── orchestrator.py           # AutoHealOrchestrator (closed-loop runner)
+│   └── remediation.py            # RemediationAgent (safe playbooks, guardrails, verify)
 ├── app/
 │   ├── __init__.py               # Flask application factory
 │   ├── config.py                 # Application configuration & environment loader
 │   ├── dashboard.py              # Live dashboard telemetry collector & incident queries
 │   ├── db.py                     # Database connection pool & health checks
-│   ├── routes.py                 # Routes: /, /health, /api/overview, /api/check, /api/incidents
+│   ├── routes.py                 # Routes: /, /health, /api/overview, /api/check, /api/incidents, /api/agents/run
 │   ├── static/                   # Dashboard CSS, JS, and SVG chart renderer
 │   └── templates/                # Jinja2 HTML template (dashboard.html)
 ├── monitor/                      # Health Monitoring Subsystem (v0.2)
@@ -88,9 +103,11 @@ ARES/
 │   ├── __init__.py
 │   ├── conftest.py               # Shared pytest fixtures
 │   ├── unit/                     # Unit test suites
+│   │   ├── test_auto_heal_orchestrator.py # Closed-loop orchestrator tests
 │   │   ├── test_config.py        # Application configuration tests
 │   │   ├── test_dashboard.py     # Dashboard telemetry & incident query tests
 │   │   ├── test_db.py            # Database utility tests
+│   │   ├── test_diagnosis_agent.py # Rule-based diagnosis triage tests
 │   │   ├── test_failure_injector.py # Failure injector & safeguard tests
 │   │   ├── test_incident_history.py # Incident history logging tests
 │   │   ├── test_monitor_config.py   # Monitor configuration tests
@@ -100,6 +117,7 @@ ARES/
 │   │   ├── test_monitor_health.py   # Service probe tests
 │   │   ├── test_monitor_resources.py# Resource monitor & threshold tests
 │   │   ├── test_monitor_summary.py  # Summary formatting tests
+│   │   ├── test_remediation_agent.py # Playbook, guardrail & verify tests
 │   │   └── test_run_monitor.py      # Monitor CLI precedence & validation tests
 │   └── integration/              # Live integration test suites
 │       ├── test_db_live.py       # Live PostgreSQL integration tests
@@ -108,8 +126,10 @@ ARES/
 │       ├── test_routes.py        # Flask HTTP & dashboard endpoint tests
 │       └── test_run_monitor_cli.py # Subprocess monitor CLI integration tests
 ├── failure_injector.py           # Failure Injection CLI (Service Crash Simulation)
+├── run_agents.py                 # Closed-loop Diagnosis & Remediation CLI runner
 ├── run_monitor.py                # Health Monitoring CLI runner
 ├── run.py                        # Flask development server runner
+├── demo_auto_heal.py             # Closed-loop diagnosis & remediation live demo
 ├── demo_monitoring.py            # Health monitor failure/recovery verification demo
 ├── demo_failure_injection.py     # End-to-end failure injection integration demo
 ├── Dockerfile                    # Production container image

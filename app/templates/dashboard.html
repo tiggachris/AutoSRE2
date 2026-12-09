@@ -139,6 +139,49 @@
             </div>
           </section>
 
+          <section class="panel span-12" aria-label="Diagnosis and Remediation Agents">
+            <div class="panel-head">
+              <div>
+                <h2>Diagnosis &amp; Remediation Agents</h2>
+                <span id="agents-summary-meta" class="panel-meta mono">Rule-based triage · Playbook auto-heal</span>
+              </div>
+              <div class="panel-actions">
+                <button type="button" id="agents-dryrun-btn" class="btn">Dry-run triage</button>
+                <button type="button" id="agents-heal-btn" class="btn">Run auto-heal</button>
+              </div>
+            </div>
+
+            <div id="agents-run-feedback" class="agent-feedback" hidden></div>
+
+            <div class="agent-grid">
+              <article class="agent-card">
+                <div class="agent-card-head">
+                  <span class="agent-title">Diagnosis Agent</span>
+                  <span id="diag-issue-pill" class="pill">Checking</span>
+                </div>
+                <p id="diag-summary" class="agent-desc">Waiting for live diagnosis snapshot…</p>
+                <div class="agent-meta-grid mono">
+                  <div><span class="agent-k">Root cause:</span> <span id="diag-root-cause">none</span></div>
+                  <div><span class="agent-k">Action:</span> <span id="diag-action">none</span></div>
+                </div>
+              </article>
+
+              <article class="agent-card">
+                <div class="agent-card-head">
+                  <span class="agent-title">Remediation Agent</span>
+                  <span id="rem-status-pill" class="pill">Ready</span>
+                </div>
+                <p id="rem-summary" class="agent-desc">No remediation executed in this snapshot.</p>
+                <div class="agent-meta-grid mono">
+                  <div><span class="agent-k">Allowlist:</span> <span id="rem-allowlist">postgres, flask</span></div>
+                  <div><span class="agent-k">Stats:</span> <span id="rem-stats">0 succeeded · 0 failed · 0 skipped</span></div>
+                </div>
+              </article>
+            </div>
+
+            <div id="agents-recent-wrap" class="agent-recent-wrap"></div>
+          </section>
+
           <section class="panel span-12" aria-label="Recent incidents">
             <div class="panel-head">
               <h2>Recent incidents</h2>

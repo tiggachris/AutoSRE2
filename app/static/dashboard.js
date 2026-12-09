@@ -35,6 +35,19 @@
     targetsTbody: document.getElementById("targets-tbody"),
     overviewIncidentsBody: document.getElementById("overview-incidents-body"),
     viewAllIncidentsBtn: document.getElementById("view-all-incidents-btn"),
+    agentsSummaryMeta: document.getElementById("agents-summary-meta"),
+    agentsDryRunBtn: document.getElementById("agents-dryrun-btn"),
+    agentsHealBtn: document.getElementById("agents-heal-btn"),
+    agentsRunFeedback: document.getElementById("agents-run-feedback"),
+    diagIssuePill: document.getElementById("diag-issue-pill"),
+    diagSummary: document.getElementById("diag-summary"),
+    diagRootCause: document.getElementById("diag-root-cause"),
+    diagAction: document.getElementById("diag-action"),
+    remStatusPill: document.getElementById("rem-status-pill"),
+    remSummary: document.getElementById("rem-summary"),
+    remAllowlist: document.getElementById("rem-allowlist"),
+    remStats: document.getElementById("rem-stats"),
+    agentsRecentWrap: document.getElementById("agents-recent-wrap"),
     incidentSearch: document.getElementById("incident-search"),
     incidentListCount: document.getElementById("incident-list-count"),
     fullIncidentsBody: document.getElementById("full-incidents-body"),
@@ -321,6 +334,53 @@
     );
   }
 
+  function renderAgentsPanel(snap) {
+    const agents = snap.agents;
+    if (!agents) return;
+
+    const diag = agents.live_diagnosis || {};
+    const counts = agents.counts || {};
+    const guardrails = agents.guardrails || {};
+    const lastRem = agents.last_remediation;
+    const recent = agents.recent_actions || [];
+
+    els.agentsSummaryMeta.textContent =
+      `${counts.diagnoses || 0} diagnoses · ${counts.remediations_succeeded || 0} auto-heals`;
+
+    const diagSeverity = String(diag.severity || "INFO").toLowerCase();
+    els.diagIssuePill.className = `pill ${pillClass(diagSeverity)}`;
+    els.diagIssuePill.textContent = diag.issue_type || "HEALTHY";
+    els.diagSummary.textContent = diag.summary || "No diagnosis summary available.";
+    els.diagRootCause.textContent = diag.root_cause_service || "none";
+    els.diagAction.textContent = diag.recommended_action || "none";
+
+    if (lastRem) {
+      const remEv = String(lastRem.event_type || "");
+      const remCls = remEv === "REMEDIATION_SUCCEEDED"
+        ? "pos"
+        : (remEv === "REMEDIATION_FAILED" ? "neg" : "warn");
+      els.remStatusPill.className = `pill ${remCls}`;
+      els.remStatusPill.textContent = remEv.replace("REMEDIATION_", "");
+      els.remSummary.textContent = lastRem.description || "Remediation recorded.";
+    } else {
+      els.remStatusPill.className = "pill";
+      els.remStatusPill.textContent = "Standby";
+      els.remSummary.textContent = "No remediation action triggered in incident history yet.";
+    }
+
+    const targets = (guardrails.allowed_targets || ["postgres", "flask"]).join(", ");
+    els.remAllowlist.textContent = `${targets} (max ${guardrails.max_retries || 3} retries, ${guardrails.cooldown_seconds || 10}s cooldown)`;
+    els.remStats.textContent =
+      `${counts.remediations_succeeded || 0} succeeded · ${counts.remediations_failed || 0} failed · ${counts.remediations_skipped || 0} skipped`;
+
+    if (recent.length) {
+      els.agentsRecentWrap.innerHTML = renderIncidentRows(recent.slice(0, 3), "");
+    } else {
+      els.agentsRecentWrap.innerHTML =
+        `<div class="empty-box">No agent events logged in logs/incident_history.json yet. Run run_agents.py or click "Dry-run triage".</div>`;
+    }
+  }
+
   function renderAll(snap) {
     state.snapshot = snap;
     els.fetchError.hidden = true;
@@ -329,6 +389,7 @@
     renderProbeChart(snap);
     renderResources(snap);
     renderTargetsTable(snap);
+    renderAgentsPanel(snap);
     renderIncidents(snap);
   }
 
@@ -364,6 +425,43 @@
     }
   }
 
+  async function runAgentsOnDemand(dryRun) {
+    els.agentsDryRunBtn.disabled = true;
+    els.agentsHealBtn.disabled = true;
+    els.agentsDryRunBtn.textContent = dryRun ? "Running dry-run…" : "Dry-run triage";
+    els.agentsHealBtn.textContent = dryRun ? "Run auto-heal" : "Auto-healing…";
+    try {
+      const resp = await fetch(`/api/agents/run?dry_run=${dryRun ? "true" : "false"}`, { method: "POST" });
+      if (!resp.ok) {
+        throw new Error(`HTTP ${resp.status}`);
+      }
+      const data = await resp.json();
+      if (data.snapshot) {
+        renderAll(data.snapshot);
+      }
+      const diag = data.diagnosis || {};
+      const rem = data.remediation;
+      let msg = `Diagnosis [${diag.issue_type || "HEALTHY"}]: ${diag.summary || ""}`;
+      let cls = diag.issue_type === "HEALTHY" ? "pos" : "warn";
+      if (rem) {
+        msg += ` | Remediation: ${rem.message}`;
+        cls = rem.verified_healthy ? "pos" : (rem.dry_run ? "warn" : (rem.success ? "pos" : "neg"));
+      }
+      els.agentsRunFeedback.className = `agent-feedback ${cls}`;
+      els.agentsRunFeedback.textContent = msg;
+      els.agentsRunFeedback.hidden = false;
+    } catch (err) {
+      els.agentsRunFeedback.className = "agent-feedback neg";
+      els.agentsRunFeedback.textContent = `Could not run agents (${err.message}).`;
+      els.agentsRunFeedback.hidden = false;
+    } finally {
+      els.agentsDryRunBtn.disabled = false;
+      els.agentsHealBtn.disabled = false;
+      els.agentsDryRunBtn.textContent = "Dry-run triage";
+      els.agentsHealBtn.textContent = "Run auto-heal";
+    }
+  }
+
   document.querySelectorAll(".rail-item[data-view]").forEach((btn) => {
     btn.addEventListener("click", () => setView(btn.dataset.view));
   });
@@ -372,6 +470,8 @@
   els.runCheckBtn.addEventListener("click", () => fetchSnapshot("/api/check", "POST"));
   els.retryBtn.addEventListener("click", () => fetchSnapshot("/api/overview", "GET"));
   els.autoRefreshBtn.addEventListener("click", toggleAutoRefresh);
+  els.agentsDryRunBtn.addEventListener("click", () => runAgentsOnDemand(true));
+  els.agentsHealBtn.addEventListener("click", () => runAgentsOnDemand(false));
 
   document.querySelectorAll(".tab-btn[data-metric]").forEach((btn) => {
     btn.addEventListener("click", () => {

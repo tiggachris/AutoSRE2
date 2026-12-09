@@ -7,6 +7,7 @@ from app.dashboard import (
     collect_dashboard_snapshot,
     load_incidents,
     query_incidents,
+    run_agents_cycle,
 )
 from app.db import check_db_health
 
@@ -80,6 +81,27 @@ def api_check():
         record_probe=True,
     )
     return jsonify(snapshot), 200
+
+
+@bp.route("/api/agents/run", methods=["POST"])
+def api_agents_run():
+    """Run one Monitor -> Diagnose -> Remediate -> Verify cycle on demand."""
+    app_config = current_app.config.get("APP_CONFIG")
+    payload = request.get_json(silent=True) or {}
+    raw_dry = request.args.get("dry_run")
+    dry_run = (
+        str(raw_dry).lower() in ("1", "true", "yes")
+        if raw_dry is not None
+        else bool(payload.get("dry_run", False))
+    )
+    result = run_agents_cycle(
+        app_config,
+        version=current_app.config.get("VERSION", "0.1.0"),
+        incident_file=_get_incident_file(),
+        probe_history=_get_probe_history(),
+        dry_run=dry_run,
+    )
+    return jsonify(result), 200
 
 
 @bp.route("/api/incidents", methods=["GET"])

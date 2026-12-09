@@ -14,6 +14,7 @@ def test_homepage_endpoint(client):
     else:
         assert b"ARES" in response.data
         assert b"Service Health Overview" in response.data
+        assert b"Diagnosis &amp; Remediation Agents" in response.data
 
 
 def test_dashboard_overview_endpoint(client):
@@ -59,6 +60,21 @@ def test_dashboard_manual_check_endpoint(client):
     assert response.status_code == 200
     assert response.is_json
     assert mocked.call_args.kwargs.get("record_probe") is True
+
+
+def test_dashboard_agents_run_endpoint(client):
+    """Verify POST /api/agents/run invokes run_agents_cycle with requested dry_run flag."""
+    fake_res = {
+        "diagnosis": {"issue_type": "HEALTHY", "summary": "All systems nominal"},
+        "remediation": None,
+        "snapshot": {"overall_status": "healthy"},
+    }
+    with mock.patch("app.routes.run_agents_cycle", return_value=fake_res) as mocked:
+        response = client.post("/api/agents/run?dry_run=true")
+    assert response.status_code == 200
+    assert response.is_json
+    assert response.get_json()["diagnosis"]["issue_type"] == "HEALTHY"
+    assert mocked.call_args.kwargs.get("dry_run") is True
 
 
 def test_dashboard_incidents_endpoint_filtering_and_validation(client, tmp_path):

@@ -159,9 +159,36 @@ This guide lists the exact commands to test **every day's requirements** in orde
 
 ---
 
+## Step 6: Check Day 5 – Rule-Based Diagnosis & Safe Remediation Agents
+
+**Goal:** Prove the closed-loop auto-healing flow (`Monitor -> Diagnose -> Remediate -> Verify`) detects an outage, identifies the true root cause, safely recovers the service, verifies health, and logs audit events.
+
+1. Run the live end-to-end Auto-Heal demo (starts Flask & PostgreSQL, crashes PostgreSQL, lets the agents diagnose & restart it, verifies recovery, and stops services cleanly):
+   ```powershell
+   .venv\Scripts\python.exe demo_auto_heal.py
+   ```
+   **Expected:** Prints `ALL CLOSED-LOOP DIAGNOSIS & REMEDIATION CHECKS PASSED!` and writes `logs/demo_auto_heal_incidents.json`.
+2. Test the CLI runner in safe `--dry-run` mode (diagnoses without restarting anything):
+   ```powershell
+   .venv\Scripts\python.exe run_agents.py --single-run --dry-run
+   ```
+3. Run the closed-loop CLI continuously (checks every 10s, max 3 retries per service before escalating):
+   ```powershell
+   .venv\Scripts\python.exe run_agents.py --interval 10 --max-retries 3 --cooldown 10
+   ```
+4. Run the Day 5 Diagnosis, Remediation & Orchestrator unit tests:
+   ```powershell
+   .venv\Scripts\pytest -v tests/unit/test_diagnosis_agent.py tests/unit/test_remediation_agent.py tests/unit/test_auto_heal_orchestrator.py
+   ```
+5. View and trigger the agents directly on the Web Dashboard:
+   - Start `run.py` and open **http://127.0.0.1:5000/**.
+   - Check the **Diagnosis & Remediation Agents** panel (shows live `DiagnosisAgent` root-cause status, `RemediationAgent` guardrails/stats, and recent agent events), and click **Dry-run triage** or **Run auto-heal** (`POST /api/agents/run`).
+
+---
+
 ## Quick All-In-One Automated Test Command (`pytest`)
 
-To run **every single unit and integration test** (104 tests total) in one command:
+To run **every single unit and integration test** (115 tests total) in one command:
 
 ```powershell
 .venv\Scripts\python.exe failure_injector.py start postgres; Start-Sleep -Seconds 3; .venv\Scripts\pytest -v; .venv\Scripts\python.exe failure_injector.py stop postgres

@@ -168,3 +168,46 @@ def test_collect_dashboard_snapshot_computes_consistent_summary(tmp_path):
     assert snap["summary"]["total_incidents"] == 0
     assert len(snap["probe_history"]) == 1
     assert snap["probe_history"][0]["db_latency_ms"] == 2.4
+    assert snap["agents"]["live_diagnosis"]["issue_type"] == "HEALTHY"
+    assert snap["agents"]["counts"]["remediations_succeeded"] == 0
+
+
+def test_collect_dashboard_snapshot_summarizes_agents_when_db_down(tmp_path):
+    """Verify snapshot runs live DiagnosisAgent rules and summarizes agent audit records."""
+    incident_file = tmp_path / "incidents.json"
+    incident_file.write_text(
+        json.dumps([
+            {
+                "timestamp": "2026-12-09T08:00:00",
+                "affected_service": "postgresql",
+                "event_type": "DIAGNOSIS_COMPLETED",
+                "severity": "CRITICAL",
+                "description": "[DATABASE_OUTAGE] PostgreSQL unreachable",
+            },
+            {
+                "timestamp": "2026-12-09T08:00:02",
+                "affected_service": "postgresql",
+                "event_type": "REMEDIATION_SUCCEEDED",
+                "severity": "INFO",
+                "description": "Remediation succeeded",
+            },
+        ]),
+        encoding="utf-8",
+    )
+
+    with mock.patch("app.dashboard.check_db_health", return_value={"status": "unhealthy", "database": "disconnected", "error": "Connection refused"}), \
+         mock.patch("app.dashboard.inspect_docker_containers", return_value={}), \
+         mock.patch("app.dashboard.sample_host_resources", return_value={
+             "cpu": {"percent": 20.0, "threshold": 80.0, "warning": False},
+             "memory": {"percent": 40.0, "threshold": 85.0, "warning": False, "used_gb": 6.4, "total_gb": 16.0},
+             "disk": {"percent": 50.0, "threshold": 90.0, "warning": False, "used_gb": 200.0, "total_gb": 400.0},
+         }):
+        snap = collect_dashboard_snapshot(Config(), incident_file=str(incident_file))
+
+    diag = snap["agents"]["live_diagnosis"]
+    assert diag["issue_type"] == "DATABASE_OUTAGE"
+    assert diag["root_cause_service"] == "postgresql"
+    assert diag["recommended_action"] == "start_service"
+    assert snap["agents"]["counts"]["diagnoses"] == 1
+    assert snap["agents"]["counts"]["remediations_succeeded"] == 1
+    assert snap["agents"]["last_remediation"]["event_type"] == "REMEDIATION_SUCCEEDED"
